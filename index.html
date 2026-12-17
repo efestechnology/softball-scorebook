@@ -175,6 +175,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 
 <div class="lbl">Runner atas base</div>
 <div id="run"><p class="note">Tiada runner.</p></div>
+<p class="note">Auto: hit = runner maju sama banyak base dengan batter. BB, HPB, error = hanya runner yang dipaksa (forced). FC dan out = gerak sendiri.</p>
 
 <div class="row" style="margin-top:14px">
 <button class="b" id="undo">↶ Undo</button>
@@ -348,7 +349,13 @@ const a=s.split('-');return a.map((x,i)=>i<a.length-1?[x,'A']:x[0]=='E'?[x.slice
 // fielder name at the time of the play: pos 1 = pitcher on the mound, else line-up POS
 const posName=(F,pos)=>{if(pos=='1')return pNow(F);const s=F.slots.find(s=>s.at(-1).pos.trim()==pos);return(s&&s.at(-1).n)||(F.flex.pos.trim()==pos&&F.flex.n)||POS[pos]+' '+F.name};
 const credit=(F,s)=>cred(s).map(([p,t])=>[posName(F,p),t,p]);
-const result=(sym,on)=>{const p=curNew(),T=BT();p.r=sym;p.fx=credit(FT(),sym);p.done=true;T.bat=(T.bat+1)%9;if(on){p.b=on;if(isErr(sym)){p.ue=true;p.qe=tick()}if(on>=4)scored(p)}else out(p)};
+// auto-advance runners before the batter is placed: a hit moves everyone as many bases as the batter;
+// any other reach of 1st (BB, HPB, E, KE2...) moves only forced runners. FC and outs: scorer moves runners.
+const advance=(sym,on)=>{const rs=runners();
+if(/^(−|=|≡|HR)/.test(sym))return rs.forEach(r=>r.b+on>=4?scored(r):r.b+=on);
+if(on!=1||/^FC/.test(sym))return;const occ=new Set(rs.map(r=>r.b));let f=0;while(occ.has(f+1))f++;
+rs.filter(r=>r.b<=f).forEach(r=>r.b>=3?scored(r,isErr(sym)):r.b++)};
+const result=(sym,on)=>{const p=curNew(),T=BT();if(on)advance(sym,on);p.r=sym;p.fx=credit(FT(),sym);p.done=true;T.bat=(T.bat+1)%9;if(on){p.b=on;if(isErr(sym)){p.ue=true;p.qe=tick()}if(on>=4)scored(p)}else out(p)};
 
 const pitch=t=>act(()=>{const p=curNew(),[b,s]=count(p);
 if(t=='B'&&b==3)return result('BB',1); // 4th ball not shown in count
@@ -435,7 +442,7 @@ $('bteam').textContent='At bat — '+B.name;
 $('bat').textContent=`${B.bat+1}. ${name(B,B.bat)}`+(p&&p.pit.length?'  ·  '+pitchTxt(p):'');
 $('pick').innerHTML=P?`<div class="pick"><b>${esc(P.label)}</b> — ${P.mode==1?'pilih fielder':'tekan fielder ikut urutan, kemudian Siap'}${P.fs.length?': <b>'+esc(P.mode=='e'?fseq(P.fs,'e'):P.fs.join('-'))+'</b>':''}<div class="row" style="margin-top:8px">${POS.slice(1).map((x,i)=>`<button class="b" data-f="${i+1}">${i+1}<small style="margin-inline-start:4px;opacity:.7">${x}</small></button>`).join('')}${P.mode!=1?'<button class="b k" id="ok">Siap</button>':''}<button class="b" id="cxl">Batal</button></div></div>`:'';
 const rs=runners();
-$('run').innerHTML=rs.length?rs.map(r=>{const k=B.pas.indexOf(r);return`<div class="runner"><b>${esc(name(B,r.bat))} @ ${['','1st','2nd','3rd'][r.b]}</b><button class="b on" data-adv="${k}">+1 base</button><button class="b" data-adv="${k}" data-e="1">+1 error/PB</button><button class="b on" data-home="${k}">Run</button><button class="b" data-home="${k}" data-e="1">Run (error/PB)</button><button class="b out" data-rout="${k}">Out…</button></div>`}).join(''):'<p class="note">Tiada runner. Tip: rekod batter dulu, lepas tu gerakkan runner.</p>';
+$('run').innerHTML=rs.length?rs.map(r=>{const k=B.pas.indexOf(r);return`<div class="runner"><b>${esc(name(B,r.bat))} @ ${['','1st','2nd','3rd'][r.b]}</b>${r.b>1&&!rs.some(x=>x.b==r.b-1)?`<button class="b" data-back="${k}" aria-label="Undur satu base">−1</button>`:''}<button class="b on" data-adv="${k}">+1 base</button><button class="b" data-adv="${k}" data-e="1">+1 error/PB</button><button class="b on" data-home="${k}">Run</button><button class="b" data-home="${k}" data-e="1">Run (error/PB)</button><button class="b out" data-rout="${k}">Out…</button></div>`}).join(''):'<p class="note">Tiada runner. Runner bergerak sendiri bila hit/walk; betulkan guna −1 / +1 kalau perlu.</p>';
 // lineup form (not while typing in it)
 if(!$('lineup').contains(document.activeElement)){
 $('tm').value=A.name;$('op').value=O.name;$('top').checked=S.top;
@@ -453,6 +460,7 @@ if(d.f){P.fs.push(d.f);if(P.mode==1){const x=P;P=null;x.done(x.fs)}else draw();r
 if(t.id=='ok'){if(!P.fs.length)return;const x=P;P=null;return x.done(x.fs)}
 if(t.id=='cxl'){P=null;return draw()}
 const R=k=>BT().pas[k];
+if(d.back)return act(()=>{const r=R(d.back);if(r.b>1&&!runners().some(x=>x.b==r.b-1))r.b--});
 if(d.adv)return act(()=>{const r=R(d.adv);if(r.b>=3)scored(r,d.e);else{r.b++;if(d.e)r.ue=true}});
 if(d.home)return act(()=>scored(R(d.home),d.e));
 if(d.rout)return ask('Runner out (cth caught stealing 2-6)','s',fs=>act(()=>{const r=R(d.rout);r.ro=fs.join('-');r.rfx=credit(FT(),r.ro);out(r)}));
