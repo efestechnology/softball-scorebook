@@ -126,7 +126,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 <div class="card" style="margin-top:16px">
 <h2>Stats batting</h2>
 <div id="stats"></div>
-<p class="note">PA = plate appearance · AB = at bat (PA tolak BB &amp; HPB) · H = hit · R = run · K = strike out (termasuk KE2, KWP, K2-E3) · Free base = BB + HPB · AVG = H ÷ AB.</p>
+<p class="note">PA = plate appearance · AB = at bat (PA tolak BB &amp; HPB) · H = hit · R = run · RBI = run yang dihasilkan oleh play batter (tak dikira kalau batter selamat atas error / wild pitch) · K = strike out (termasuk KE2, KWP, K2-E3) · Free base = BB + HPB · AVG = H ÷ AB.</p>
 </div>
 <div class="card" style="margin-top:16px">
 <h2>Stats pitching</h2>
@@ -286,6 +286,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 </div>
 </section>
 
+<footer class="wrap" style="padding:8px 16px 28px;font-size:13px;color:var(--mute)">© 2026 efestechnology. Hak cipta terpelihara.</footer>
 <div id="qb" role="toolbar" aria-label="Pitch cepat"><span id="qc"></span><button class="b" data-p="B">Ball</button><button class="b" data-p="X">Swing</button><button class="b" data-p="C">Called</button><button class="b" data-a="foul">Foul</button><button class="b" id="toPad">Result</button></div>
 <dialog id="dlg">
 <h2>Backup / reset</h2>
@@ -333,7 +334,7 @@ const count=p=>{let b=0,s=0;for(const t of p?p.pit:[]){if(t=='B')b++;else if(t==
 const runners=()=>BT().pas.filter(p=>p.inn==S.cur.inn&&p.done&&p.b>0&&p.b<4&&!p.o);
 
 // half-inning over: unfinished at-bat is cancelled, that batter leads off next time
-const endInn=()=>{const T=BT();T.pas=T.pas.filter(p=>p.done);
+const endInn=()=>{const T=BT();T.pas=T.pas.filter(p=>p.done);S.last=null;
 if(S.cur.side!=topSide())S.cur.inn++;
 S.cur.side=1-S.cur.side;S.cur.outs=0;V=null;if(S.cur.inn>S.inns)S.inns=S.cur.inn};
 // event order per game, so ER can tell runs before/after the 3rd would-be out
@@ -351,11 +352,18 @@ const posName=(F,pos)=>{if(pos=='1')return pNow(F);const s=F.slots.find(s=>s.at(
 const credit=(F,s)=>cred(s).map(([p,t])=>[posName(F,p),t,p]);
 // auto-advance runners before the batter is placed: a hit moves everyone as many bases as the batter;
 // any other reach of 1st (BB, HPB, E, KE2...) moves only forced runners. FC and outs: scorer moves runners.
-const advance=(sym,on)=>{const rs=runners();
-if(/^(−|=|≡|HR)/.test(sym))return rs.forEach(r=>r.b+on>=4?scored(r):r.b+=on);
+// RBI: runs driven in by the batter's play; none when the batter reached on an error or a wild pitch
+const noRbi=s=>isErr(s)||s=='KWP';
+const rbi=p=>p.rbi=(p.rbi||0)+1;
+const advance=(sym,on,p)=>{const rs=runners(),run=(r,ue)=>{scored(r,ue);if(!noRbi(sym))rbi(p)};
+if(/^(−|=|≡|HR)/.test(sym))return rs.forEach(r=>r.b+on>=4?run(r):r.b+=on);
 if(on!=1||/^FC/.test(sym))return;const occ=new Set(rs.map(r=>r.b));let f=0;while(occ.has(f+1))f++;
-rs.filter(r=>r.b<=f).forEach(r=>r.b>=3?scored(r,isErr(sym)):r.b++)};
-const result=(sym,on)=>{const p=curNew(),T=BT();if(on)advance(sym,on);p.r=sym;p.fx=credit(FT(),sym);p.done=true;T.bat=(T.bat+1)%9;if(on){p.b=on;if(isErr(sym)){p.ue=true;p.qe=tick()}if(on>=4)scored(p)}else out(p)};
+rs.filter(r=>r.b<=f).forEach(r=>r.b>=3?run(r,isErr(sym)):r.b++)};
+// a run the scorer adds by hand goes to the last batter's play, if the next batter has not had a pitch yet
+// (after a steal, wild pitch or mid-count play there is no RBI)
+const creditLast=()=>{const L=S.last;if(L&&L.inn==S.cur.inn&&L.side==S.cur.side&&!cur()?.pit.length){const p=BT().pas[L.i];if(p&&!noRbi(p.r))rbi(p)}};
+const handRun=(r,e)=>{scored(r,e);if(!e)creditLast()};
+const result=(sym,on)=>{const p=curNew(),T=BT();if(on)advance(sym,on,p);p.r=sym;p.fx=credit(FT(),sym);p.done=true;S.last={side:S.cur.side,inn:S.cur.inn,i:T.pas.indexOf(p)};T.bat=(T.bat+1)%9;if(on){p.b=on;if(isErr(sym)){p.ue=true;p.qe=tick()}if(on>=4){scored(p);rbi(p)}}else out(p)};
 
 const pitch=t=>act(()=>{const p=curNew(),[b,s]=count(p);
 if(t=='B'&&b==3)return result('BB',1); // 4th ball not shown in count
@@ -408,10 +416,10 @@ $('sb').innerHTML=`<thead><tr><th>Team</th>${Array.from({length:S.inns},(_,i)=>`
 const [ct,co]=tot;
 $('res').textContent=ct==co?`Seri ${ct} - ${co}`:ct>co?`Won by ${A.name} ${ct} - ${co}`:`Won by ${O.name} ${co} - ${ct}`;
 // batting stats per player (subs kept apart via p.pl; old saves without pl count for the starter)
-$('stats').innerHTML=S.t.map(T=>{const z=()=>({pa:0,ab:0,h:0,r:0,k:0,fb:0}),add=(a,p)=>{if(!p.done)return;a.pa++;const fb=p.r=='BB'||p.r=='HPB';a.fb+=fb;a.ab+=!fb;a.h+=/^(−|=|≡|HR)/.test(p.r);a.k+=p.r.startsWith('K');a.r+=p.run},tt=z();
+$('stats').innerHTML=S.t.map(T=>{const z=()=>({pa:0,ab:0,h:0,r:0,rbi:0,k:0,fb:0}),add=(a,p)=>{if(!p.done)return;a.pa++;const fb=p.r=='BB'||p.r=='HPB';a.fb+=fb;a.ab+=!fb;a.h+=/^(−|=|≡|HR)/.test(p.r);a.k+=p.r.startsWith('K');a.r+=p.run;a.rbi+=p.rbi||0},tt=z();
 const rows=T.slots.flatMap((s,b)=>s.map((q,j)=>{const a=z();T.pas.forEach(p=>{if(p.bat==b&&(p.pl||0)==j){add(a,p);add(tt,p)}});return[`${b+1}. ${q.n||(j?'Sub':'Batter '+(b+1))}${j?' (sub)':''}`,a,j]})).filter(([n,a,j])=>a.pa||!j);
-const tr=(n,a,c='')=>`<tr${c}><td>${esc(n)}</td><td>${a.pa}</td><td>${a.ab}</td><td>${a.h}</td><td>${a.r}</td><td>${a.k}</td><td>${a.fb}</td><td>${a.ab?(a.h/a.ab).toFixed(3).replace(/^0/,''):'-'}</td></tr>`;
-return `<div class="lbl"><b>${esc(T.name)}</b></div><div class="scroll"><table class="g st"><thead><tr><th>Pemain</th><th>PA</th><th>AB</th><th>H</th><th>R</th><th>K</th><th>Free base</th><th>AVG</th></tr></thead><tbody>${rows.map(([n,a])=>tr(n,a)).join('')}${tr('Jumlah',tt,' class="tl"')}</tbody></table></div>`}).join('');
+const tr=(n,a,c='')=>`<tr${c}><td>${esc(n)}</td><td>${a.pa}</td><td>${a.ab}</td><td>${a.h}</td><td>${a.r}</td><td>${a.rbi}</td><td>${a.k}</td><td>${a.fb}</td><td>${a.ab?(a.h/a.ab).toFixed(3).replace(/^0/,''):'-'}</td></tr>`;
+return `<div class="lbl"><b>${esc(T.name)}</b></div><div class="scroll"><table class="g st"><thead><tr><th>Pemain</th><th>PA</th><th>AB</th><th>H</th><th>R</th><th>RBI</th><th>K</th><th>Free base</th><th>AVG</th></tr></thead><tbody>${rows.map(([n,a])=>tr(n,a)).join('')}${tr('Jumlah',tt,' class="tl"')}</tbody></table></div>`}).join('');
 // earned runs of batting team O: run is unearned if runner reached/advanced on error or PB, or scored after
 // outs + error-reaches hit 3 in that inning (inning should have ended). Old saves without order count as earned unless ue.
 const earned=O=>{const s=new Set(),by={};O.pas.forEach(p=>(by[p.inn]??=[]).push(p));
@@ -461,8 +469,8 @@ if(t.id=='ok'){if(!P.fs.length)return;const x=P;P=null;return x.done(x.fs)}
 if(t.id=='cxl'){P=null;return draw()}
 const R=k=>BT().pas[k];
 if(d.back)return act(()=>{const r=R(d.back);if(r.b>1&&!runners().some(x=>x.b==r.b-1))r.b--});
-if(d.adv)return act(()=>{const r=R(d.adv);if(r.b>=3)scored(r,d.e);else{r.b++;if(d.e)r.ue=true}});
-if(d.home)return act(()=>scored(R(d.home),d.e));
+if(d.adv)return act(()=>{const r=R(d.adv);if(r.b>=3)handRun(r,d.e);else{r.b++;if(d.e)r.ue=true}});
+if(d.home)return act(()=>handRun(R(d.home),d.e));
 if(d.rout)return ask('Runner out (cth caught stealing 2-6)','s',fs=>act(()=>{const r=R(d.rout);r.ro=fs.join('-');r.rfx=credit(FT(),r.ro);out(r)}));
 if(d.sub)return act(()=>S.t[d.ti].slots[d.sub].push({n:'',u:'',pos:'',w:half(S.cur.side)+S.cur.inn}));
 if(t.id=='chp'){$('chpbox').hidden=false;$('pin').value='';return $('pin').focus()}
@@ -504,7 +512,7 @@ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=
 async function exportXlsx(){xm('Sedang sediakan Excel…');
 try{await lib(CDN+'xlsx/0.18.5/xlsx.full.min.js',()=>window.XLSX);
 const wb=XLSX.utils.book_new(),used=new Set(['Info']);
-XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Kejohanan',S.ev.n],['Tempat',S.ev.v],['Tarikh',S.ev.d],['Perlawanan',S.t[0].name+' v '+S.t[1].name],['Result',$('res').textContent]]),'Info');
+XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Kejohanan',S.ev.n],['Tempat',S.ev.v],['Tarikh',S.ev.d],['Perlawanan',S.t[0].name+' v '+S.t[1].name],['Result',$('res').textContent],[],['© 2026 efestechnology. Hak cipta terpelihara.']]),'Info');
 tables().forEach(([l,t])=>{let n=l.replace(/[\\/?*[\]:]/g,'').slice(0,31),k=2;while(used.has(n))n=n.slice(0,28)+' '+k++;used.add(n);XLSX.utils.book_append_sheet(wb,XLSX.utils.table_to_sheet(t,{raw:false}),n)});
 const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
 await saveFile(fname('xlsx'),new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}catch(e){xm(e.message)}}
@@ -514,6 +522,7 @@ const doc=new jspdf.jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
 doc.setFontSize(18);doc.text(`${S.t[0].name} v ${S.t[1].name}`,40,44);doc.setFontSize(11);doc.text(`${[$('res').textContent,S.ev.n,S.ev.v,S.ev.d].filter(Boolean).join(' · ')}`,40,62);
 let y=80;tables().forEach(([l,t])=>{if(y>500){doc.addPage();y=44}doc.setFontSize(12);doc.text(l,40,y+10);
 doc.autoTable({html:t,startY:y+16,margin:{left:40,right:40},styles:{fontSize:9,cellPadding:3},headStyles:{fillColor:[23,63,42]},useCss:false});y=doc.lastAutoTable.finalY+20});
+for(let i=1,n=doc.getNumberOfPages();i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120);doc.text('© 2026 efestechnology · Softball Scorebook',40,doc.internal.pageSize.getHeight()-20);doc.text(i+' / '+n,doc.internal.pageSize.getWidth()-40,doc.internal.pageSize.getHeight()-20,{align:'right'})}
 await saveFile(fname('pdf'),doc.output('blob'))}catch(e){xm(e.message)}}
 // installable web app: service worker only on a real https site, never inside Claude
 if('serviceWorker' in navigator&&location.protocol=='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
