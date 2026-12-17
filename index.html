@@ -298,7 +298,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 <p>ID peranti awak: <b id="devid" style="font-size:20px;letter-spacing:1px"></b> <button class="b" id="devcp" style="min-height:36px">Copy ID</button></p>
 <p class="note">Hantar ID ni kepada efestechnology. Kod lesen hanya akan jalan di peranti ni.</p>
 <label for="lk">Kod lesen</label><textarea id="lk" rows="4" autocomplete="off" spellcheck="false"></textarea>
-<div class="row" style="margin-top:8px"><button class="b on" id="lkok">Aktifkan</button></div>
+<div class="row" style="margin-top:8px"><button class="b on" id="lkok">Aktifkan</button><button class="b" id="trialB" hidden></button></div>
 <p class="note" id="lkmsg" role="status"></p>
 <p class="note">Belum ada kod? Hubungi efestechnology:<br>WhatsApp <a id="wa" href="https://wa.me/60192329196?text=Saya%20nak%20beli%20kod%20lesen%20Softball%20Scorebook">+60 19-232 9196</a><br>GitHub <a href="https://github.com/efestechnology">github.com/efestechnology</a></p>
 </div></div>
@@ -322,7 +322,8 @@ const KEY='softball-scorer-v1',$=i=>document.getElementById(i);
 const POS=['','P','C','1B','2B','3B','SS','LF','CF','RF'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const team=n=>({name:n,slots:Array.from({length:9},()=>[{n:'',u:'',pos:'',w:''}]),flex:{n:'',u:'',pos:''},bench:'',pas:[],bat:0});
-const blank=()=>({v:2,top:true,inns:7,t:[team('Pasukan Kami'),team('Lawan')],cur:{side:0,inn:1,outs:0}});
+const rid=()=>crypto.getRandomValues(new Uint32Array(2)).join('-');
+const blank=()=>({v:2,gid:rid(),top:true,inns:7,t:[team('Pasukan Kami'),team('Lawan')],cur:{side:0,inn:1,outs:0}});
 // v1 saves held only our team: move it into t[0], opponent starts empty (old typed opp runs are dropped)
 const mig=d=>{if(!d)return null;if(d.v==2&&d.t)return d;if(!d.slots)return null;
 const a=team(d.team||'Pasukan Kami');Object.assign(a,{slots:d.slots,flex:d.flex||a.flex,bench:d.bench||'',pas:d.pas||[],bat:d.cur?.bat||0});
@@ -333,7 +334,8 @@ const today=()=>new Date().toLocaleDateString('en-CA');
 const start=d=>{d=mig(d);if(d)S=d;if(!S)S=blank();draw()};
 
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const act=f=>{H.push(JSON.stringify(S));if(H.length>80)H.shift();f();save();draw()};
+// a play refused by the trial limit throws 'trial': roll the state back and record nothing
+const act=f=>{const snap=JSON.stringify(S);try{f()}catch(e){if(e.message!=='trial')throw e;S=JSON.parse(snap);P=null;draw();return}H.push(snap);if(H.length>80)H.shift();save();draw()};
 const topSide=()=>S.top?0:1;
 const BT=()=>S.t[S.cur.side];
 const FT=()=>S.t[1-S.cur.side];
@@ -344,7 +346,7 @@ const pNow=F=>F.pp?.length?F.pp[F.pc].n:autoN(F);
 const roster=F=>[...new Set(F.slots.flat().map(q=>q.n).concat(F.flex.n,F.bench.split('\n')).map(x=>x.trim()).filter(Boolean))];
 const name=(T,b)=>{const p=T.slots[b].at(-1);return p.n||('Batter '+(b+1))};
 const cur=()=>{const T=BT();return T.pas.find(p=>p.inn==S.cur.inn&&p.bat==T.bat&&!p.done)};
-const curNew=()=>{let p=cur();if(!p){p={inn:S.cur.inn,bat:BT().bat,pl:BT().slots[BT().bat].length-1,pi:ensureP(FT()),pit:[],r:'',b:0,run:false,o:0,ro:'',done:false};BT().pas.push(p)}return p};
+const curNew=()=>{let p=cur();if(!p){if(!trialOk())throw new Error('trial');p={inn:S.cur.inn,bat:BT().bat,pl:BT().slots[BT().bat].length-1,pi:ensureP(FT()),pit:[],r:'',b:0,run:false,o:0,ro:'',done:false};BT().pas.push(p)}return p};
 const count=p=>{let b=0,s=0;for(const t of p?p.pit:[]){if(t=='B')b++;else if(t=='X'||t=='C'||s<2)s=Math.min(2,s+1)}return[b,s]};
 const runners=()=>BT().pas.filter(p=>p.inn==S.cur.inn&&p.done&&p.b>0&&p.b<4&&!p.o);
 
@@ -567,15 +569,26 @@ if(d.i!=='owner'&&d.d!==myDev())return{...d,wrongDev:true};
 return d.x&&Date.now()>d.x?{...d,expired:true}:d}catch(e){return null}}
 const showLic=d=>{$('lic').textContent=d?`· Dilesenkan kepada ${d.n}${d.x?' hingga '+new Date(d.x).toLocaleDateString('ms-MY'):' (lifetime)'} · ID peranti ${myDev()}`:''};
 const badMsg=d=>!d?'Kod tak sah. Semak semula atau hubungi efestechnology.':d.wrongDev?'Kod ni untuk peranti lain. Minta kod untuk ID peranti '+myDev()+'.':d.expired?'Kod ni dah tamat tempoh.':'';
+// trial: without a code, plays can be recorded in 2 games (counted per game id, on this device)
+const TK='scorebook-trial',TRIAL=2;let LIC=false;
+const trialList=()=>{try{return JSON.parse(localStorage.getItem(TK)||'[]')}catch(e){return[]}};
+const trialOk=()=>{if(LIC||window.claude)return true;S.gid??=rid();const l=trialList();if(l.includes(S.gid))return true;
+if(l.length>=TRIAL){showLock('Trial '+TRIAL+' game dah habis. Masukkan kod lesen untuk teruskan.');return false}
+l.push(S.gid);try{localStorage.setItem(TK,JSON.stringify(l))}catch(e){}showTrial();return true};
+const showTrial=()=>{if(LIC)return;const l=trialList(),i=l.indexOf(S.gid);$('lic').textContent=`· Trial: ${i<0?l.length:i+1}/${TRIAL} game`};
+function showLock(msg){$('devid').textContent=myDev();$('wa').href='https://wa.me/60192329196?text='+encodeURIComponent('Saya nak beli kod lesen Softball Scorebook. ID peranti: '+myDev());
+const l=trialList(),i=l.indexOf(S?.gid),left=i>=0||l.length<TRIAL;$('trialB').hidden=!left;
+$('trialB').textContent=i>=0?`Teruskan trial (game ${i+1}/${TRIAL})`:`Cuba percuma (${TRIAL-l.length} game lagi)`;
+$('lkmsg').textContent=msg||'';$('lock').hidden=false}
+$('trialB').addEventListener('click',()=>{$('lock').hidden=true;showTrial()});
 async function gate(){if(window.claude)return; // owner's private copy inside Claude needs no code
 let saved='';try{saved=localStorage.getItem(LK)||''}catch(e){}
-const d=saved&&await checkKey(saved);if(d&&!badMsg(d)){showLic(d);return}
-$('devid').textContent=myDev();$('wa').href='https://wa.me/60192329196?text='+encodeURIComponent('Saya nak beli kod lesen Softball Scorebook. ID peranti: '+myDev());
-$('lock').hidden=false;if(d)$('lkmsg').textContent=badMsg(d)}
+const d=saved&&await checkKey(saved);if(d&&!badMsg(d)){LIC=true;showLic(d);return}
+showLock(d?badMsg(d):'')}
 $('devcp').addEventListener('click',()=>navigator.clipboard.writeText(myDev()).then(()=>$('lkmsg').textContent='ID dah copy.',()=>$('lkmsg').textContent='Copy gagal. Salin ID secara manual.'));
 $('lkok').addEventListener('click',async()=>{const d=await checkKey($('lk').value);
 if(badMsg(d))return $('lkmsg').textContent=badMsg(d);
-try{localStorage.setItem(LK,$('lk').value.trim())}catch(e){}$('lock').hidden=true;showLic(d)});
+try{localStorage.setItem(LK,$('lk').value.trim())}catch(e){}LIC=true;$('lock').hidden=true;showLic(d)});
 gate();
 // installable web app: service worker only on a real https site, never inside Claude
 if('serviceWorker' in navigator&&location.protocol=='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
