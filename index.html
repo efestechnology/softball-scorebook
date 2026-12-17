@@ -295,10 +295,12 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 <div id="lock" hidden><div class="card" style="max-width:460px;margin:12vh auto 0">
 <h2>Aktifkan Softball Scorebook</h2>
 <p>App ni memerlukan kod lesen daripada efestechnology. Tampal kod yang awak terima di bawah.</p>
+<p>ID peranti awak: <b id="devid" style="font-size:20px;letter-spacing:1px"></b> <button class="b" id="devcp" style="min-height:36px">Copy ID</button></p>
+<p class="note">Hantar ID ni kepada efestechnology. Kod lesen hanya akan jalan di peranti ni.</p>
 <label for="lk">Kod lesen</label><textarea id="lk" rows="4" autocomplete="off" spellcheck="false"></textarea>
 <div class="row" style="margin-top:8px"><button class="b on" id="lkok">Aktifkan</button></div>
 <p class="note" id="lkmsg" role="status"></p>
-<p class="note">Belum ada kod? Hubungi efestechnology:<br>WhatsApp <a href="https://wa.me/60192329196?text=Saya%20nak%20beli%20kod%20lesen%20Softball%20Scorebook">+60 19-232 9196</a><br>GitHub <a href="https://github.com/efestechnology">github.com/efestechnology</a></p>
+<p class="note">Belum ada kod? Hubungi efestechnology:<br>WhatsApp <a id="wa" href="https://wa.me/60192329196?text=Saya%20nak%20beli%20kod%20lesen%20Softball%20Scorebook">+60 19-232 9196</a><br>GitHub <a href="https://github.com/efestechnology">github.com/efestechnology</a></p>
 </div></div>
 <div id="qb" role="toolbar" aria-label="Pitch cepat"><span id="qc"></span><button class="b" data-p="B">Ball</button><button class="b" data-p="X">Swing</button><button class="b" data-p="C">Called</button><button class="b" data-a="foul">Foul</button><button class="b" id="toPad">Result</button></div>
 <dialog id="dlg">
@@ -552,19 +554,27 @@ await saveFile(fname('pdf'),doc.output('blob'))}catch(e){xm(e.message)}}
 // shortcut: a client-side check; anyone editing the source can bypass it. Upgrade to a server check if that matters.
 const PUB={kty:'EC',crv:'P-256',x:'PK7h1vwQUnhGsNBHVF6AF_RP9f5RBTDCywRsw3dwmKw',y:'gCBniGLxcVNxMu7KmcGC2JurNXygZ621JUxKlvTDi4c'};
 const LK='scorebook-licence';
+// device ID: random, kept in this browser; clearing site data or a new phone gives a new ID (and needs a new code)
+let DEV;const myDev=()=>{if(DEV)return DEV;try{DEV=localStorage.getItem('scorebook-device')}catch(e){}
+if(!DEV){DEV=crypto.getRandomValues(new Uint8Array(5)).reduce((s,b)=>s+b.toString(16).padStart(2,'0'),'').toUpperCase().replace(/^(.{5})/,'$1-');try{localStorage.setItem('scorebook-device',DEV)}catch(e){}}return DEV};
 const b64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
 async function checkKey(code){try{const[p,s]=String(code).trim().replace(/\s+/g,'').split('.');if(!p||!s)return null;
 const key=await crypto.subtle.importKey('jwk',PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
 if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,b64u(s),new TextEncoder().encode(p)))return null;
-const d=JSON.parse(new TextDecoder().decode(b64u(p)));return d.x&&Date.now()>d.x?{...d,expired:true}:d}catch(e){return null}}
-const showLic=d=>{$('lic').textContent=d?`· Dilesenkan kepada ${d.n}${d.x?' hingga '+new Date(d.x).toLocaleDateString('ms-MY'):' (lifetime)'}`:''};
+const d=JSON.parse(new TextDecoder().decode(b64u(p)));
+// one code = one device: every code except the owner's names the device ID it was made for
+if(d.i!=='owner'&&d.d!==myDev())return{...d,wrongDev:true};
+return d.x&&Date.now()>d.x?{...d,expired:true}:d}catch(e){return null}}
+const showLic=d=>{$('lic').textContent=d?`· Dilesenkan kepada ${d.n}${d.x?' hingga '+new Date(d.x).toLocaleDateString('ms-MY'):' (lifetime)'} · ID peranti ${myDev()}`:''};
+const badMsg=d=>!d?'Kod tak sah. Semak semula atau hubungi efestechnology.':d.wrongDev?'Kod ni untuk peranti lain. Minta kod untuk ID peranti '+myDev()+'.':d.expired?'Kod ni dah tamat tempoh.':'';
 async function gate(){if(window.claude)return; // owner's private copy inside Claude needs no code
 let saved='';try{saved=localStorage.getItem(LK)||''}catch(e){}
-const d=saved&&await checkKey(saved);if(d&&!d.expired){showLic(d);return}
-$('lock').hidden=false;if(d?.expired)$('lkmsg').textContent='Lesen dah tamat tempoh. Hubungi efestechnology untuk kod baru.'}
+const d=saved&&await checkKey(saved);if(d&&!badMsg(d)){showLic(d);return}
+$('devid').textContent=myDev();$('wa').href='https://wa.me/60192329196?text='+encodeURIComponent('Saya nak beli kod lesen Softball Scorebook. ID peranti: '+myDev());
+$('lock').hidden=false;if(d)$('lkmsg').textContent=badMsg(d)}
+$('devcp').addEventListener('click',()=>navigator.clipboard.writeText(myDev()).then(()=>$('lkmsg').textContent='ID dah copy.',()=>$('lkmsg').textContent='Copy gagal. Salin ID secara manual.'));
 $('lkok').addEventListener('click',async()=>{const d=await checkKey($('lk').value);
-if(!d)return $('lkmsg').textContent='Kod tak sah. Semak semula atau hubungi efestechnology.';
-if(d.expired)return $('lkmsg').textContent='Kod ni dah tamat tempoh.';
+if(badMsg(d))return $('lkmsg').textContent=badMsg(d);
 try{localStorage.setItem(LK,$('lk').value.trim())}catch(e){}$('lock').hidden=true;showLic(d)});
 gate();
 // installable web app: service worker only on a real https site, never inside Claude
