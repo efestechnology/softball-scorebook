@@ -72,6 +72,7 @@ table.g{border-collapse:collapse;width:100%;background:var(--panel)}
 .sc td,.sc th{text-align:center;min-width:44px}
 .sc td input{width:46px;padding:4px;text-align:center}
 .st td{text-align:center;padding:6px;font-size:14px}.st td:first-child{text-align:start;min-width:140px}.st .tl td{font-weight:700;border-top:2px solid var(--grass)}
+.mini{min-width:36px;min-height:36px;padding:0 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700}.mini:disabled{opacity:.35}.rb{display:inline-flex;gap:6px;align-items:center}
 .tot{font:700 22px "Barlow Condensed"}
 .res{font:700 28px "Barlow Condensed";color:var(--clay);margin-top:8px}
 .lu{display:grid;grid-template-columns:2.2em minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center}
@@ -126,7 +127,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 <div class="card" style="margin-top:16px">
 <h2>Stats batting</h2>
 <div id="stats"></div>
-<p class="note">PA = plate appearance · AB = at bat (PA tolak BB &amp; HPB) · H = hit · R = run · RBI = run yang dihasilkan oleh play batter (tak dikira kalau batter selamat atas error / wild pitch) · K = strike out (termasuk KE2, KWP, K2-E3) · Free base = BB + HPB · AVG = H ÷ AB.</p>
+<p class="note">PA = plate appearance · AB = at bat (PA tolak BB &amp; HPB) · H = hit · R = run · RBI = run yang dihasilkan oleh play batter (tak dikira kalau batter selamat atas error / wild pitch) · RBI boleh diubah dengan − / + · SB = stolen base · CS = caught stealing · K = strike out (termasuk KE2, KWP, K2-E3) · Free base = BB + HPB · AVG = H ÷ AB.</p>
 </div>
 <div class="card" style="margin-top:16px">
 <h2>Stats pitching</h2>
@@ -406,7 +407,7 @@ T.slots.forEach((s,b)=>{const l=s.at(-1);
 h+=`<tr><td class="nm"><b>${b+1}. ${esc(name(T,b))}</b><small>${esc(l.pos?'POS '+l.pos:'')} ${esc(l.u?'#'+l.u:'')}${s.length>1?' · '+s.length+' pemain':''}</small></td>`;
 for(let i=1;i<=S.inns;i++){const ps=T.pas.filter(q=>q.inn==i&&q.bat==b);
 const now=vi==S.cur.side&&S.cur.inn==i&&T.bat==b,end=lastOut[i]!==undefined&&(lastOut[i]+1)%9==b&&!ps.length;
-h+=`<td class="c${now?' now':''}${end?' end':''}">`+ps.map(q=>`<span class="pa"><span class="pc">${esc(pitchTxt(q))}</span>${diamond(q)}<span class="rs">${esc(q.r)}${q.ro?' / '+esc(q.ro):''}</span></span>`).join('')+'</td>'}
+h+=`<td class="c${now?' now':''}${end?' end':''}">`+ps.map(q=>`<span class="pa"><span class="pc">${esc(pitchTxt(q))}</span>${diamond(q)}<span class="rs">${esc(q.r)}${q.ro?' / '+esc(q.ro):''}${q.sb?' SB'+(q.sb>1?'×'+q.sb:''):''}</span></span>`).join('')+'</td>'}
 h+='</tr>'});
 $('grid').innerHTML=h+'</tbody>';
 // scoreboard, top team first
@@ -416,10 +417,10 @@ $('sb').innerHTML=`<thead><tr><th>Team</th>${Array.from({length:S.inns},(_,i)=>`
 const [ct,co]=tot;
 $('res').textContent=ct==co?`Seri ${ct} - ${co}`:ct>co?`Won by ${A.name} ${ct} - ${co}`:`Won by ${O.name} ${co} - ${ct}`;
 // batting stats per player (subs kept apart via p.pl; old saves without pl count for the starter)
-$('stats').innerHTML=S.t.map(T=>{const z=()=>({pa:0,ab:0,h:0,r:0,rbi:0,k:0,fb:0}),add=(a,p)=>{if(!p.done)return;a.pa++;const fb=p.r=='BB'||p.r=='HPB';a.fb+=fb;a.ab+=!fb;a.h+=/^(−|=|≡|HR)/.test(p.r);a.k+=p.r.startsWith('K');a.r+=p.run;a.rbi+=p.rbi||0},tt=z();
-const rows=T.slots.flatMap((s,b)=>s.map((q,j)=>{const a=z();T.pas.forEach(p=>{if(p.bat==b&&(p.pl||0)==j){add(a,p);add(tt,p)}});return[`${b+1}. ${q.n||(j?'Sub':'Batter '+(b+1))}${j?' (sub)':''}`,a,j]})).filter(([n,a,j])=>a.pa||!j);
-const tr=(n,a,c='')=>`<tr${c}><td>${esc(n)}</td><td>${a.pa}</td><td>${a.ab}</td><td>${a.h}</td><td>${a.r}</td><td>${a.rbi}</td><td>${a.k}</td><td>${a.fb}</td><td>${a.ab?(a.h/a.ab).toFixed(3).replace(/^0/,''):'-'}</td></tr>`;
-return `<div class="lbl"><b>${esc(T.name)}</b></div><div class="scroll"><table class="g st"><thead><tr><th>Pemain</th><th>PA</th><th>AB</th><th>H</th><th>R</th><th>RBI</th><th>K</th><th>Free base</th><th>AVG</th></tr></thead><tbody>${rows.map(([n,a])=>tr(n,a)).join('')}${tr('Jumlah',tt,' class="tl"')}</tbody></table></div>`}).join('');
+$('stats').innerHTML=S.t.map((T,ti)=>{const z=()=>({pa:0,ab:0,h:0,r:0,rbi:0,k:0,fb:0,sb:0,cs:0}),add=(a,p)=>{if(!p.done)return;a.pa++;const fb=p.r=='BB'||p.r=='HPB';a.fb+=fb;a.ab+=!fb;a.h+=/^(−|=|≡|HR)/.test(p.r);a.k+=p.r.startsWith('K');a.r+=p.run;a.rbi+=p.rbi||0;a.sb+=p.sb||0;a.cs+=p.cs||0},tt=z(),adj=T.radj||{};
+const rows=T.slots.flatMap((s,b)=>s.map((q,j)=>{const a=z();T.pas.forEach(p=>{if(p.bat==b&&(p.pl||0)==j){add(a,p);add(tt,p)}});const x=adj[b+'-'+j]||0;a.rbi+=x;tt.rbi+=x;return[`${b+1}. ${q.n||(j?'Sub':'Batter '+(b+1))}${j?' (sub)':''}`,a,j,b+'-'+j]})).filter(([n,a,j])=>a.pa||!j);
+const tr=(n,a,c='',key)=>`<tr${c}><td>${esc(n)}</td><td>${a.pa}</td><td>${a.ab}</td><td>${a.h}</td><td>${a.r}</td><td>${key?`<span class="rb"><button class="mini" data-rbi="${ti}:${key}" data-d="-1" aria-label="Kurang RBI ${esc(n)}"${a.rbi?'':' disabled'}>−</button><span class="v">${a.rbi}</span><button class="mini" data-rbi="${ti}:${key}" data-d="1" aria-label="Tambah RBI ${esc(n)}">+</button></span>`:a.rbi}</td><td>${a.sb}</td><td>${a.cs}</td><td>${a.k}</td><td>${a.fb}</td><td>${a.ab?(a.h/a.ab).toFixed(3).replace(/^0/,''):'-'}</td></tr>`;
+return `<div class="lbl"><b>${esc(T.name)}</b></div><div class="scroll"><table class="g st"><thead><tr><th>Pemain</th><th>PA</th><th>AB</th><th>H</th><th>R</th><th>RBI</th><th>SB</th><th>CS</th><th>K</th><th>Free base</th><th>AVG</th></tr></thead><tbody>${rows.map(([n,a,j,k])=>tr(n,a,'',k)).join('')}${tr('Jumlah',tt,' class="tl"')}</tbody></table></div>`}).join('');
 // earned runs of batting team O: run is unearned if runner reached/advanced on error or PB, or scored after
 // outs + error-reaches hit 3 in that inning (inning should have ended). Old saves without order count as earned unless ue.
 const earned=O=>{const s=new Set(),by={};O.pas.forEach(p=>(by[p.inn]??=[]).push(p));
@@ -450,7 +451,7 @@ $('bteam').textContent='At bat — '+B.name;
 $('bat').textContent=`${B.bat+1}. ${name(B,B.bat)}`+(p&&p.pit.length?'  ·  '+pitchTxt(p):'');
 $('pick').innerHTML=P?`<div class="pick"><b>${esc(P.label)}</b> — ${P.mode==1?'pilih fielder':'tekan fielder ikut urutan, kemudian Siap'}${P.fs.length?': <b>'+esc(P.mode=='e'?fseq(P.fs,'e'):P.fs.join('-'))+'</b>':''}<div class="row" style="margin-top:8px">${POS.slice(1).map((x,i)=>`<button class="b" data-f="${i+1}">${i+1}<small style="margin-inline-start:4px;opacity:.7">${x}</small></button>`).join('')}${P.mode!=1?'<button class="b k" id="ok">Siap</button>':''}<button class="b" id="cxl">Batal</button></div></div>`:'';
 const rs=runners();
-$('run').innerHTML=rs.length?rs.map(r=>{const k=B.pas.indexOf(r);return`<div class="runner"><b>${esc(name(B,r.bat))} @ ${['','1st','2nd','3rd'][r.b]}</b>${r.b>1&&!rs.some(x=>x.b==r.b-1)?`<button class="b" data-back="${k}" aria-label="Undur satu base">−1</button>`:''}<button class="b on" data-adv="${k}">+1 base</button><button class="b" data-adv="${k}" data-e="1">+1 error/PB</button><button class="b on" data-home="${k}">Run</button><button class="b" data-home="${k}" data-e="1">Run (error/PB)</button><button class="b out" data-rout="${k}">Out…</button></div>`}).join(''):'<p class="note">Tiada runner. Runner bergerak sendiri bila hit/walk; betulkan guna −1 / +1 kalau perlu.</p>';
+$('run').innerHTML=rs.length?rs.map(r=>{const k=B.pas.indexOf(r);return`<div class="runner"><b>${esc(name(B,r.bat))} @ ${['','1st','2nd','3rd'][r.b]}</b>${r.b>1&&!rs.some(x=>x.b==r.b-1)?`<button class="b" data-back="${k}" aria-label="Undur satu base">−1</button>`:''}<button class="b on" data-adv="${k}">+1 base</button><button class="b" data-adv="${k}" data-e="1">+1 error/PB</button><button class="b on" data-home="${k}">Run</button><button class="b" data-home="${k}" data-e="1">Run (error/PB)</button><button class="b on" data-sb="${k}">SB (curi base)</button><button class="b out" data-cs="${k}">CS…</button><button class="b out" data-rout="${k}">Out…</button></div>`}).join(''):'<p class="note">Tiada runner. Runner bergerak sendiri bila hit/walk; betulkan guna −1 / +1 kalau perlu.</p>';
 // lineup form (not while typing in it)
 if(!$('lineup').contains(document.activeElement)){
 $('tm').value=A.name;$('op').value=O.name;$('top').checked=S.top;
@@ -468,6 +469,10 @@ if(d.f){P.fs.push(d.f);if(P.mode==1){const x=P;P=null;x.done(x.fs)}else draw();r
 if(t.id=='ok'){if(!P.fs.length)return;const x=P;P=null;return x.done(x.fs)}
 if(t.id=='cxl'){P=null;return draw()}
 const R=k=>BT().pas[k];
+// steal: runner +1 base (stealing home = run, no RBI); CS = caught stealing, fielders chosen like any out
+if(d.sb)return act(()=>{const r=R(d.sb);r.sb=(r.sb||0)+1;if(r.b>=3)scored(r);else r.b++});
+if(d.cs)return ask('Caught stealing (cth 2-6)','s',fs=>act(()=>{const r=R(d.cs);r.cs=1;r.ro='CS '+fs.join('-');r.rfx=credit(FT(),fs.join('-'));out(r)}));
+if(d.rbi)return act(()=>{const[ti,k]=d.rbi.split(':'),T=S.t[ti];T.radj??={};T.radj[k]=(T.radj[k]||0)+ +d.d});
 if(d.back)return act(()=>{const r=R(d.back);if(r.b>1&&!runners().some(x=>x.b==r.b-1))r.b--});
 if(d.adv)return act(()=>{const r=R(d.adv);if(r.b>=3)handRun(r,d.e);else{r.b++;if(d.e)r.ue=true}});
 if(d.home)return act(()=>handRun(R(d.home),d.e));
@@ -503,7 +508,8 @@ const CDN='https://cdnjs.cloudflare.com/ajax/libs/';
 const xm=t=>$('xmsg').textContent=t;
 const fname=ext=>`${S.t[0].name} v ${S.t[1].name} ${S.ev?.d||today()}`.replace(/[\\/:*?"<>|]/g,'-')+'.'+ext;
 // all stat tables with a sheet/section label
-const tables=()=>[['Skor',$('sb')],...[['stats','Batting'],['pstats','Pitching'],['fstats','Fielding']].flatMap(([id,l])=>[...$(id).querySelectorAll('table')].map((t,i)=>[l+' '+S.t[i].name,t]))];
+const clean=t=>{const c=t.cloneNode(true);c.querySelectorAll('.mini').forEach(b=>b.remove());c.querySelectorAll('.rb').forEach(s=>s.replaceWith(s.textContent.trim()));return c};
+const tables=()=>[['Skor',$('sb')],...[['stats','Batting'],['pstats','Pitching'],['fstats','Fielding']].flatMap(([id,l])=>[...$(id).querySelectorAll('table')].map((t,i)=>[l+' '+S.t[i].name,clean(t)]))];
 async function saveFile(name,blob){
 const d=await window.claude?.use?.('downloads')?.catch(()=>null);
 if(d){try{await d.save({filename:name,data:blob});xm('Disimpan: '+name)}catch(e){xm(e.code=='declined'?'Dibatalkan.':e.code=='host_unavailable'?'App ni tak boleh simpan fail — buka dalam browser.':'Tak dapat simpan ('+(e.code||e.message)+').')}return}
