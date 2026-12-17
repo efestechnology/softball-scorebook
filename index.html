@@ -23,6 +23,11 @@ header{background:var(--grass);color:var(--chalk);padding:18px 16px 0}
 header h1{font-size:clamp(32px,6vw,48px)}
 header p{margin:4px 0 12px;color:#cfe1d3}
 nav{display:flex;gap:4px}
+.ev{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.5fr) minmax(0,1fr);gap:8px;margin:10px 0 14px}
+@media(max-width:600px){.ev{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ev label:first-child{grid-column:1/-1}}
+.ev label{font-size:13px;color:#cfe1d3}
+.ev input{margin-top:2px;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.35);color:#fff;color-scheme:dark}
+.ev input::placeholder{color:#a9c4b0}
 nav button{background:transparent;color:#cfe1d3;border:0;border-bottom:4px solid transparent;padding:10px 14px;font:700 18px "Barlow Condensed";cursor:pointer;min-height:44px}
 nav button[aria-selected=true]{color:#fff;border-color:var(--clay)}
 main{padding:16px}
@@ -85,7 +90,11 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 <body>
 <header><div class="wrap">
 <h1 id="ttl">Softball scorebook</h1>
-<p>Rekod pitch demi pitch, ikut simbol Level 1 Scoring Manual.</p>
+<div class="ev">
+<label>Kejohanan<input id="evn" placeholder="Nama kejohanan" autocomplete="off"></label>
+<label>Tempat<input id="evv" placeholder="Padang / bandar" autocomplete="off"></label>
+<label>Tarikh<input id="evd" type="date"></label>
+</div>
 <nav role="tablist">
 <button role="tab" data-t="score" aria-selected="true">Scorebook</button>
 <button role="tab" data-t="lineup" aria-selected="false">Line-up</button>
@@ -298,6 +307,7 @@ const a=team(d.team||'Pasukan Kami');Object.assign(a,{slots:d.slots,flex:d.flex|
 return{v:2,top:d.top!==false,inns:d.inns||7,t:[a,team(d.opp||'Lawan')],cur:{side:0,inn:d.cur?.inn||1,outs:d.cur?.outs||0}}};
 let S,H=[],P=null,V=null;
 try{S=mig(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const today=()=>new Date().toLocaleDateString('en-CA');
 const start=d=>{d=mig(d);if(d)S=d;if(!S)S=blank();draw()};
 
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -365,7 +375,9 @@ return `<div class="lbl"><b>${esc(T.name)}</b> (${half(ti)=='T'?'TOP':'BOTTOM'})
 
 function draw(){
 const [A,O]=S.t,vi=V??S.cur.side,T=S.t[vi];
+S.ev??={n:'',v:'',d:today()};
 $('ttl').textContent=A.name+' v '+O.name;
+[['evn','n'],['evv','v'],['evd','d']].forEach(([i,k])=>{if(document.activeElement!==$(i))$(i).value=S.ev[k]});
 [0,1].forEach(i=>{const b=$('v'+i);b.textContent=`${S.t[i].name} (${half(i)})`;b.classList.toggle('on',i==vi);b.setAttribute('aria-pressed',i==vi)});
 // grid of the viewed team
 const lastOut={};T.pas.forEach(p=>{if(p.o==3)lastOut[p.inn]=p.bat});
@@ -456,6 +468,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset,T=S.t[d.ti];
 if(d.s)T.slots[d.s][d.j][d.k]=t.value;
 else if(d.flex)T.flex[d.flex]=t.value;
 else if(d.bench)S.t[d.bench].bench=t.value;
+else if(t.id=='evn')S.ev.n=t.value;else if(t.id=='evv')S.ev.v=t.value;else if(t.id=='evd')S.ev.d=t.value;
 else if(t.id=='tm')S.t[0].name=t.value;else if(t.id=='op')S.t[1].name=t.value;
 else if(t.id=='top'){S.top=t.checked;if(!S.t.some(x=>x.pas.length))S.cur.side=topSide()}
 else return;
@@ -465,7 +478,7 @@ save();draw()});
 const lib=(src,ok)=>ok()?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Gagal muat library — semak internet.'));document.head.append(s)});
 const CDN='https://cdnjs.cloudflare.com/ajax/libs/';
 const xm=t=>$('xmsg').textContent=t;
-const fname=ext=>`${S.t[0].name} v ${S.t[1].name} ${new Date().toLocaleDateString('en-CA')}`.replace(/[\\/:*?"<>|]/g,'-')+'.'+ext;
+const fname=ext=>`${S.t[0].name} v ${S.t[1].name} ${S.ev?.d||today()}`.replace(/[\\/:*?"<>|]/g,'-')+'.'+ext;
 // all stat tables with a sheet/section label
 const tables=()=>[['Skor',$('sb')],...[['stats','Batting'],['pstats','Pitching'],['fstats','Fielding']].flatMap(([id,l])=>[...$(id).querySelectorAll('table')].map((t,i)=>[l+' '+S.t[i].name,t]))];
 async function saveFile(name,blob){
@@ -475,14 +488,15 @@ if(window.claude){xm('Download tak tersedia dalam paparan ni.');return}
 const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4e3);xm('Disimpan: '+name)}
 async function exportXlsx(){xm('Sedang sediakan Excel…');
 try{await lib(CDN+'xlsx/0.18.5/xlsx.full.min.js',()=>window.XLSX);
-const wb=XLSX.utils.book_new(),used=new Set();
+const wb=XLSX.utils.book_new(),used=new Set(['Info']);
+XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Kejohanan',S.ev.n],['Tempat',S.ev.v],['Tarikh',S.ev.d],['Perlawanan',S.t[0].name+' v '+S.t[1].name],['Result',$('res').textContent]]),'Info');
 tables().forEach(([l,t])=>{let n=l.replace(/[\\/?*[\]:]/g,'').slice(0,31),k=2;while(used.has(n))n=n.slice(0,28)+' '+k++;used.add(n);XLSX.utils.book_append_sheet(wb,XLSX.utils.table_to_sheet(t,{raw:false}),n)});
 const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
 await saveFile(fname('xlsx'),new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}catch(e){xm(e.message)}}
 async function exportPdf(){xm('Sedang sediakan PDF…');
 try{await lib(CDN+'jspdf/2.5.1/jspdf.umd.min.js',()=>window.jspdf);await lib(CDN+'jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',()=>window.jspdf?.jsPDF?.API?.autoTable);
 const doc=new jspdf.jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
-doc.setFontSize(18);doc.text(`${S.t[0].name} v ${S.t[1].name}`,40,44);doc.setFontSize(11);doc.text(`${$('res').textContent} · ${new Date().toLocaleDateString('ms-MY')}`,40,62);
+doc.setFontSize(18);doc.text(`${S.t[0].name} v ${S.t[1].name}`,40,44);doc.setFontSize(11);doc.text(`${[$('res').textContent,S.ev.n,S.ev.v,S.ev.d].filter(Boolean).join(' · ')}`,40,62);
 let y=80;tables().forEach(([l,t])=>{if(y>500){doc.addPage();y=44}doc.setFontSize(12);doc.text(l,40,y+10);
 doc.autoTable({html:t,startY:y+16,margin:{left:40,right:40},styles:{fontSize:9,cellPadding:3},headStyles:{fillColor:[23,63,42]},useCss:false});y=doc.lastAutoTable.finalY+20});
 await saveFile(fname('pdf'),doc.output('blob'))}catch(e){xm(e.message)}}
