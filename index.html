@@ -557,7 +557,7 @@ async function checkKey(code){try{const[p,s]=String(code).trim().replace(/\s+/g,
 const key=await crypto.subtle.importKey('jwk',PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
 if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,b64u(s),new TextEncoder().encode(p)))return null;
 const d=JSON.parse(new TextDecoder().decode(b64u(p)));return d.x&&Date.now()>d.x?{...d,expired:true}:d}catch(e){return null}}
-const showLic=d=>{$('lic').textContent=d?`· Dilesenkan kepada ${d.n}${d.x?' hingga '+new Date(d.x).toLocaleDateString('ms-MY'):''}`:''};
+const showLic=d=>{$('lic').textContent=d?`· Dilesenkan kepada ${d.n}${d.x?' hingga '+new Date(d.x).toLocaleDateString('ms-MY'):' (lifetime)'}`:''};
 async function gate(){if(window.claude)return; // owner's private copy inside Claude needs no code
 let saved='';try{saved=localStorage.getItem(LK)||''}catch(e){}
 const d=saved&&await checkKey(saved);if(d&&!d.expired){showLic(d);return}
