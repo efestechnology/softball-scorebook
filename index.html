@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173f2a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Softball scorebook</title>
+<meta name="claude:search" content="Scorebook softball digital untuk team scorer: rekod setiap pitch, hit, out, error dan larian ikut simbol Level 1 Scoring Manual. Ada grid inning macam buku skor, papan skor lawan, undo, dan panduan ringkas dalam Bahasa Melayu campur English. Warna padang: hijau rumput, tanah liat infield, garisan kapur putih.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0d1712);--ink:light-dark(#14201a,#e9efe9);--grass:#173f2a;--clay:#c4622d;--chalk:#fff;--panel:light-dark(#fff,#15241b);--line:light-dark(#d8d2c4,#2a3d31);--mute:light-dark(#5b6a60,#9fb2a5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+.scroll{overflow-x:auto}
+header{background:var(--grass);color:var(--chalk);padding:18px 16px 0}
+.wrap{max-width:1240px;margin:0 auto}
+header h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:4px 0 12px;color:#cfe1d3}
+nav{display:flex;gap:4px}
+nav button{background:transparent;color:#cfe1d3;border:0;border-bottom:4px solid transparent;padding:10px 14px;font:700 18px "Barlow Condensed";cursor:pointer;min-height:44px}
+nav button[aria-selected=true]{color:#fff;border-color:var(--clay)}
+main{padding:16px}
+section[hidden]{display:none}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+.b{min-height:44px;min-width:44px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600}
+.b.on{background:var(--grass);color:#fff;border-color:var(--grass)}
+.b.out{background:light-dark(#fbe6dc,#3a2017);border-color:var(--clay)}
+.b.k{background:var(--clay);color:#fff;border-color:var(--clay)}
+input,textarea{font:16px Barlow;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);width:100%}
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:16px;align-items:start}
+@media(max-width:900px){.board{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:24px;margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lbl{font-size:13px;color:var(--mute);margin:10px 0 4px}
+.sit{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.cnt{font:700 40px "Barlow Condensed";letter-spacing:1px}
+.cnt small{font-size:15px;color:var(--mute);margin-inline-start:4px}
+.outs i{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid var(--clay);margin-inline-end:4px}
+.outs i.x{background:var(--clay)}
+.pick{background:light-dark(#fff4ec,#2c1c12);border:2px solid var(--clay);border-radius:10px;padding:10px;margin-top:10px}
+.runner{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px dashed var(--line)}
+.runner b{flex:1 1 120px}
+table.g{border-collapse:collapse;width:100%;background:var(--panel)}
+.g th,.g td{border:1px solid var(--line);padding:2px;vertical-align:top;font-size:13px}
+.g th{background:var(--grass);color:#fff;font:600 15px "Barlow Condensed";padding:6px}
+.g td.nm{min-width:130px;padding:6px;font-size:14px}
+.g td.nm small{display:block;color:var(--mute);font-size:13px}
+.g td.c{width:68px;min-width:68px;height:74px;text-align:center}
+.g td.now{outline:3px solid var(--clay);outline-offset:-3px}
+.g td.end{background:linear-gradient(to top right,transparent calc(50% - 1px),var(--clay) 50%,transparent calc(50% + 1px))}
+.pa{display:block}
+.pa svg{display:block;margin:0 auto}
+.pa .pc{font-size:13px;color:var(--mute);letter-spacing:1px}
+.pa .rs{font-weight:700;font-size:13px}
+.sc td,.sc th{text-align:center;min-width:44px}
+.sc td input{width:46px;padding:4px;text-align:center}
+.st td{text-align:center;padding:6px;font-size:14px}.st td:first-child{text-align:start;min-width:140px}.st .tl td{font-weight:700;border-top:2px solid var(--grass)}
+.tot{font:700 22px "Barlow Condensed"}
+.res{font:700 28px "Barlow Condensed";color:var(--clay);margin-top:8px}
+.lu{display:grid;grid-template-columns:2.2em minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center}
+.lu .h{font-size:13px;color:var(--mute)}
+.subs{grid-column:2/-1;font-size:13px;color:var(--mute)}
+.guide{max-width:880px}
+.guide h2{font-size:30px;margin:28px 0 8px;color:var(--grass)}
+:root[data-theme=dark] .guide h2{color:#8fd1a6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .guide h2{color:#8fd1a6}}
+.guide table{border-collapse:collapse;width:100%}
+.guide td,.guide th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:top}
+.guide td:first-child{font-weight:700;white-space:nowrap;color:var(--clay)}
+.tip{background:var(--grass);color:#fff;border-radius:10px;padding:12px 14px;margin:12px 0}
+.dia{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.note{font-size:13px;color:var(--mute)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:560px;width:calc(100% - 32px)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1 id="ttl">Softball scorebook</h1>
+<p>Rekod pitch demi pitch, ikut simbol Level 1 Scoring Manual.</p>
+<nav role="tablist">
+<button role="tab" data-t="score" aria-selected="true">Scorebook</button>
+<button role="tab" data-t="lineup" aria-selected="false">Line-up</button>
+<button role="tab" data-t="guide" aria-selected="false">Panduan</button>
+</nav></div></header>
+<main class="wrap">
+
+<section id="score">
+<div class="board">
+<div>
+<div class="row" style="margin-bottom:8px" role="group" aria-label="Lihat scorebook team"><button class="b" data-v="0" id="v0"></button><button class="b" data-v="1" id="v1"></button></div>
+<div class="scroll"><table class="g" id="grid"></table></div>
+<div class="card" style="margin-top:16px">
+<h2>Papan skor</h2>
+<div class="scroll"><table class="g sc" id="sb"></table></div>
+<div class="res" id="res"></div>
+<p class="note">Setiap petak: larian inning / jumlah terkumpul. Timed game / hujan: kalau inning tak lengkap, skor balik ke inning lengkap terakhir — kecuali team bat kedua dah ke depan (Rule 5 Sec 5a).</p>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Export stats</h2>
+<p class="note" style="margin-top:0">Papan skor, stats batting, pitching dan fielding dua-dua team.</p>
+<div class="row"><button class="b on" id="xls">Download Excel (.xlsx)</button><button class="b on" id="pdf">Download PDF</button></div>
+<p class="note" id="xmsg" role="status"></p>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Stats batting</h2>
+<div id="stats"></div>
+<p class="note">PA = plate appearance · AB = at bat (PA tolak BB &amp; HPB) · H = hit · R = run · K = strike out (termasuk KE2, KWP, K2-E3) · Free base = BB + HPB · AVG = H ÷ AB.</p>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Stats pitching</h2>
+<div id="pstats"></div>
+<p class="note">IP = inning pitched (.1 = 1 out, .2 = 2 out) · BF = batter faced · Pitch = jumlah pitch · H/R/BB/HPB/K = yang pitcher tu bagi. ER = earned run: run tanpa bantuan error/passed ball, dan bukan selepas inning sepatutnya tamat (out + reach on error = 3). ERA = ER × 7 ÷ IP. Run dikira kepada pitcher yang bagi batter tu sampai base, walaupun dia dah ditukar. Out dikira kepada pitcher yang ada atas mound masa out berlaku.</p>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Stats fielding</h2>
+<div id="fstats"></div>
+<p class="note">PO = put out · A = assist · E = error · TC = total chance (PO + A + E) · FPCT = (PO + A) ÷ TC. K2/KC = PO catcher. 6-3 = A shortstop, PO 1st base. 4-E3 = A 2nd base, E 1st base. Fielder ikut POS dalam line-up masa play berlaku; posisi 1 = pitcher atas mound.</p>
+</div>
+</div>
+
+<div class="card" id="pad">
+<div class="sit">
+<div><div class="lbl" style="margin:0">Inning</div><div class="cnt" id="inn"></div></div>
+<div><div class="lbl" style="margin:0">Count</div><div class="cnt" id="cnt"></div></div>
+<div><div class="lbl" style="margin:0">Out</div><div class="outs" id="outs"></div></div>
+</div>
+<div class="lbl" id="bteam">At bat</div>
+<h2 id="bat"></h2>
+<div class="lbl" id="pteam">Pitcher</div>
+<div class="row"><b id="pname" style="flex:1 1 140px"></b><button class="b" id="chp">Tukar pitcher</button></div>
+<div class="pick" id="chpbox" hidden>
+<label for="pin">Pitcher baru (pilih dari roster atau taip nama)</label>
+<input id="pin" list="roster" autocomplete="off"><datalist id="roster"></datalist>
+<div class="row" style="margin-top:8px"><button class="b k" id="pok">OK</button><button class="b" id="pcx">Batal</button></div>
+</div>
+
+<div class="lbl">Pitch</div>
+<div class="row">
+<button class="b" data-p="B">• Ball</button>
+<button class="b" data-p="X">X Swing</button>
+<button class="b" data-p="C">C Called</button>
+<button class="b" data-a="foul">Foul…</button>
+</div>
+
+<div class="lbl">Safe hit</div>
+<div class="row" id="hits"></div>
+<div class="lbl">Sampai base (bukan hit)</div>
+<div class="row" id="ons"></div>
+<div class="lbl">Out</div>
+<div class="row" id="outsb"></div>
+
+<div id="pick"></div>
+
+<div class="lbl">Runner atas base</div>
+<div id="run"><p class="note">Tiada runner.</p></div>
+
+<div class="row" style="margin-top:14px">
+<button class="b" id="undo">↶ Undo</button>
+<button class="b" id="endi">Tamat inning</button>
+<button class="b" id="data">Backup / reset</button>
+</div>
+</div>
+</div>
+</section>
+
+<section id="lineup" hidden>
+<div class="card" style="max-width:820px">
+<h2>Maklumat game</h2>
+<div class="row">
+<label style="flex:1 1 200px">Team kami<input id="tm"></label>
+<label style="flex:1 1 200px">Lawan<input id="op"></label>
+</div>
+<div class="row" style="margin-top:8px">
+<label class="row"><input type="checkbox" id="top" style="width:auto"> Kami bat dulu (TOP)</label>
+</div>
+<p class="note">POS: 1 Pitcher · 2 Catcher · 3 1st · 4 2nd · 5 3rd · 6 SS · 7 LF · 8 CF · 9 RF · DP</p>
+<div id="lus"></div>
+<p class="note">Sub: tekan "+ Sub", isi nama, POS dan bila (cth B5 = bottom inning 5, T7/3 = top 7 batter 3). Tanda RE untuk re-entry — starter boleh masuk semula sekali sahaja, di slot asal.</p>
+</div>
+</section>
+
+<section id="guide" hidden>
+<div class="guide">
+<div class="tip"><b>Ringkasnya:</b> team scorer rekod <i>setiap pitch</i>, cara batter sampai base atau kena out, siapa fielder terlibat (guna nombor 1–9), dan larian setiap inning. Ragu-ragu? Bagi benefit kepada batter (safe hit, bukan error). Tak tahu simbol? Tulis OUT atau ON.</div>
+
+<h2>1. Tugas scorer (Duties)</h2>
+<ul>
+<li>Score untuk team sendiri, tapi rekod <b>seluruh game, dua-dua team</b>.</li>
+<li>Duduk di bench dengan team; tak boleh tinggal tanpa izin plate umpire. Ikut peraturan team (cth no smoking).</li>
+<li>Kenal isyarat umpire: strike, ball, out. Tahu ground rules tempatan.</li>
+<li>~30 minit sebelum game: tulis line-up dari coach, tukar line-up dengan scorer lawan.</li>
+<li>Bila coach tanya ("What's the count?", "Batter ni hit ke mana tadi?") — jawab.</li>
+<li>Habis game: semak result dengan scorer lawan, catat di match card (mungkin perlu tandatangan umpire). Scorebook untuk coach sahaja.</li>
+</ul>
+<p class="note">Barang: scorebook, pen/pensel + sharpener, white-out/eraser, board + klip, plastic cover, kerusi, payung, topi, sunblock, air.</p>
+
+<h2>2. Toss &amp; innings</h2>
+<ul>
+<li>Home team di atas, visiting team di bawah. Lepas toss: tulis <b>TOP</b> untuk team bat dulu, <b>BOTTOM</b> untuk team bat kedua.</li>
+<li>Top + bottom = satu inning lengkap ("even innings").</li>
+</ul>
+
+<h2>3. Line-up</h2>
+<ul>
+<li>Batting order 1–9 dari atas ke bawah. Tulis <b>SURNAME</b> huruf besar, nama sendiri biasa. Tinggal ruang bawah untuk sub.</li>
+<li>Catat POS (fielding position), UNI (no. jersi), BAT (batting order).</li>
+<li><b>DP</b> (Designated Player) bat untuk seorang fielder. Fielder tu = <b>FLEX</b>, ditulis di slot no. 10 (tak bat).</li>
+<li>Pemain tak start → <b>Bench list</b>.</li>
+</ul>
+<table><tr><th>No.</th><th>Posisi</th></tr>
+<tr><td>1</td><td>Pitcher</td></tr><tr><td>2</td><td>Catcher</td></tr><tr><td>3</td><td>First base</td></tr><tr><td>4</td><td>Second base</td></tr><tr><td>5</td><td>Third base</td></tr><tr><td>6</td><td>Shortstop</td></tr><tr><td>7</td><td>Left field</td></tr><tr><td>8</td><td>Centre field</td></tr><tr><td>9</td><td>Right field</td></tr></table>
+
+<h2>4. Box score (kotak setiap batter)</h2>
+<div class="dia">
+<svg width="140" height="140" viewBox="0 0 140 140" aria-label="Susunan box score"><rect x="4" y="4" width="132" height="132" fill="none" stroke="currentColor"/><line x1="4" y1="4" x2="136" y2="136" stroke="currentColor" opacity=".3"/><line x1="136" y1="4" x2="4" y2="136" stroke="currentColor" opacity=".3"/><circle cx="70" cy="70" r="20" fill="none" stroke="#c4622d" stroke-width="2"/><text x="100" y="112" font-size="13" fill="currentColor">1st</text><text x="100" y="34" font-size="13" fill="currentColor">2nd</text><text x="16" y="34" font-size="13" fill="currentColor">3rd</text><text x="12" y="112" font-size="13" fill="currentColor">Home</text></svg>
+<ul style="flex:1 1 300px">
+<li>Empat bahagian = base, <b>lawan jam</b>: bawah kanan 1st → atas kanan 2nd → atas kiri 3rd → bawah kiri Home.</li>
+<li><b>Bulatan tengah</b>: hitam/penuh = run score. Atau nombor 1/2/3 = out ke berapa dalam inning tu.</li>
+<li><b>Count box</b> (segi empat panjang): ball, strike, foul ikut urutan, mula dari bawah kiri.</li>
+</ul></div>
+
+<h2>5. Pitch: ball, strike, foul</h2>
+<table><tr><td>•</td><td>Ball</td></tr><tr><td>X</td><td>Swinging strike — batter hayun, miss</td></tr><tr><td>C</td><td>Called / looking / standing strike — tak hayun, umpire kata strike</td></tr><tr><td>2,3,5…</td><td>Foul ball — tulis nombor fielder paling dekat bola</td></tr></table>
+<p>Count tak lepas strike 2 walau berapa banyak foul. Ball ke-4 (walk) dan strike ke-3 (strikeout) <b>tak</b> ditulis dalam count.</p>
+
+<h2>6. Safe hit</h2>
+<table><tr><td>−7</td><td>Single (1 base) — satu garis + fielder yang ambil bola</td></tr><tr><td>=7</td><td>Double (2 base) — dua garis</td></tr><tr><td>≡7</td><td>Triple (3 base) — tiga garis</td></tr><tr><td>HR</td><td>Home run — garis sampai Home, bulatan penuh</td></tr></table>
+
+<h2>7. Out</h2>
+<table><tr><td>PO3</td><td>Unassisted put out — fielder buat out sendiri (tag / pijak base)</td></tr><tr><td>6-3</td><td>Assisted put out — SS ambil, baling ke 1st</td></tr><tr><td>1-5-3</td><td>Multiple assists</td></tr><tr><td>F8</td><td>Fly ball ditangkap (CF)</td></tr><tr><td>FF2</td><td>Foul fly ditangkap di kawasan foul</td></tr><tr><td>K2</td><td>Strikeout hayun (swinging)</td></tr><tr><td>KC</td><td>Strikeout called (tak hayun)</td></tr><tr><td>K2-3</td><td>Strike ke-3 terlepas catcher, tapi batter di-out di 1st</td></tr></table>
+
+<h2>8. Error (scorer yang tentukan)</h2>
+<table><tr><td>E4</td><td>Fielding error — 2nd base fumble, batter selamat</td></tr><tr><td>WT6</td><td>Wild throw — SS baling teruk, 1st tak dapat tangkap / tertarik dari base</td></tr><tr><td>4-E3</td><td>Receiving error — balingan bagus, 1st base terlepas</td></tr><tr><td>MF4</td><td>Muffed fly — sentuh bola fly tapi jatuhkan</td></tr></table>
+<p class="note">Kalau fielder sentuh bola hanya sebab usaha luar biasa → bukan error, beri safe hit.</p>
+
+<h2>9. Main pitcher &amp; catcher</h2>
+<table><tr><td>BB</td><td>Base on balls / walk — 4 ball</td></tr><tr><td>HPB</td><td>Hit by pitched ball</td></tr><tr><td>KE2</td><td>Strike ke-3 terlepas, catcher tak baling, batter selamat</td></tr><tr><td>K2-E3</td><td>Strike ke-3 terlepas, baling ke 1st, 1st error</td></tr><tr><td>KWP</td><td>Hayun miss wild pitch strike ke-3, selamat ke 1st</td></tr></table>
+<p class="note">Dropped third strike rule: kalau 1st base ada runner dan kurang 2 out, batter terus out (K2 / KC).</p>
+
+<h2>10. Fielder's choice (FC)</h2>
+<p>Guna jarang-jarang. Fielder <b>pilih</b> out runner depan, bukan batter. Cth: runner di 1st, batter pukul ke SS, SS baling ke 2nd → runner out <b>6-4</b> (kotak 2nd runner), batter dapat <b>FC6</b> (kotak 1st batter). Kalau fielder tak ada peluang wajar dapat out → itu error, bukan FC.</p>
+
+<h2>11. Gerak runner &amp; tamat inning</h2>
+<ul>
+<li>Runner maju → garis serong dalam kotak base tu. Sampai Home → penuhkan bulatan.</li>
+<li>Ramai runner? Buat <b>batter dulu</b>, lepas tu gerakkan runner.</li>
+<li>1 run = runner sentuh semua base + home sebelum out ketiga. <b>Tak kira</b> kalau out ketiga ialah force out (cth batter-runner out di 1st).</li>
+<li>Out ketiga → garis serong (bawah kiri ke atas kanan) bawah batter terakhir. Inning seterusnya mula dengan batter berikut.</li>
+<li>Out ketiga kena pada runner (cth caught stealing) masa batter belum habis → batter tu lead off inning depan, count dibatalkan.</li>
+<li>Bat lebih 9 orang satu inning: terus dalam kolum sama dulu; kalau semua 9 dah bat, sambung kolum seterusnya &amp; tukar nombor inning.</li>
+</ul>
+
+<h2>12. Changes (sub &amp; re-entry)</h2>
+<ul>
+<li>Tukar posisi: potong POS lama, tulis POS baru + bila (T3 = top inning 3).</li>
+<li>Sub: tulis nama sub bawah pemain asal + bila (B5). Potong nama sub dari bench list. <b>Jangan</b> potong nama pemain asal lagi.</li>
+<li>Re-entry: starter boleh masuk <b>sekali sahaja</b>, di slot batting asal. Tulis RE + bila, potong nama sub (sub tu tak boleh main lagi).</li>
+</ul>
+
+<h2>13. Result</h2>
+<p>Tulis result, cth "Won by Australia 2-0", semak dengan scorer lawan. Timed game / hujan: kalau team bat kedua seri atau depan dalam inning tak lengkap → skor kekal. Kalau team bat dulu yang seri/depan dalam inning tak lengkap → skor balik ke akhir inning lengkap terakhir.</p>
+<p class="note">Ringkasan dari Softball Australia Scoring Manual Level 1 (Ogos 2009).</p>
+</div>
+</section>
+
+<dialog id="dlg">
+<h2>Backup / reset</h2>
+<p class="note">Copy JSON untuk simpan game. Tampal JSON dan tekan Load untuk sambung.</p>
+<textarea id="js" rows="8"></textarea>
+<div class="row" style="margin-top:8px">
+<button class="b" id="cpy">Copy</button>
+<button class="b" id="load">Load</button>
+<button class="b out" id="new">Game baru</button>
+<button class="b on" id="cls">Tutup</button>
+</div>
+<p class="note" id="msg"></p>
+</dialog>
+
+<script>
+{
+const KEY='softball-scorer-v1',$=i=>document.getElementById(i);
+const POS=['','P','C','1B','2B','3B','SS','LF','CF','RF'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const team=n=>({name:n,slots:Array.from({length:9},()=>[{n:'',u:'',pos:'',w:''}]),flex:{n:'',u:'',pos:''},bench:'',pas:[],bat:0});
+const blank=()=>({v:2,top:true,inns:7,t:[team('Pasukan Kami'),team('Lawan')],cur:{side:0,inn:1,outs:0}});
+// v1 saves held only our team: move it into t[0], opponent starts empty (old typed opp runs are dropped)
+const mig=d=>{if(!d)return null;if(d.v==2&&d.t)return d;if(!d.slots)return null;
+const a=team(d.team||'Pasukan Kami');Object.assign(a,{slots:d.slots,flex:d.flex||a.flex,bench:d.bench||'',pas:d.pas||[],bat:d.cur?.bat||0});
+return{v:2,top:d.top!==false,inns:d.inns||7,t:[a,team(d.opp||'Lawan')],cur:{side:0,inn:d.cur?.inn||1,outs:d.cur?.outs||0}}};
+let S,H=[],P=null,V=null;
+try{S=mig(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const start=d=>{d=mig(d);if(d)S=d;if(!S)S=blank();draw()};
+
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const act=f=>{H.push(JSON.stringify(S));if(H.length>80)H.shift();f();save();draw()};
+const topSide=()=>S.top?0:1;
+const BT=()=>S.t[S.cur.side];
+const FT=()=>S.t[1-S.cur.side];
+// fielding team's pitcher list; starter auto-named from line-up POS 1 at first pitch
+const autoN=F=>{const s=F.slots.find(s=>s.at(-1).pos.trim()=='1');return(s&&s.at(-1).n)||(F.flex.pos.trim()=='1'&&F.flex.n)||'Pitcher '+F.name};
+const ensureP=F=>{if(!F.pp?.length){F.pp=[{n:autoN(F),w:'Start'}];F.pc=0}return F.pc};
+const pNow=F=>F.pp?.length?F.pp[F.pc].n:autoN(F);
+const roster=F=>[...new Set(F.slots.flat().map(q=>q.n).concat(F.flex.n,F.bench.split('\n')).map(x=>x.trim()).filter(Boolean))];
+const name=(T,b)=>{const p=T.slots[b].at(-1);return p.n||('Batter '+(b+1))};
+const cur=()=>{const T=BT();return T.pas.find(p=>p.inn==S.cur.inn&&p.bat==T.bat&&!p.done)};
+const curNew=()=>{let p=cur();if(!p){p={inn:S.cur.inn,bat:BT().bat,pl:BT().slots[BT().bat].length-1,pi:ensureP(FT()),pit:[],r:'',b:0,run:false,o:0,ro:'',done:false};BT().pas.push(p)}return p};
+const count=p=>{let b=0,s=0;for(const t of p?p.pit:[]){if(t=='B')b++;else if(t=='X'||t=='C'||s<2)s=Math.min(2,s+1)}return[b,s]};
+const runners=()=>BT().pas.filter(p=>p.inn==S.cur.inn&&p.done&&p.b>0&&p.b<4&&!p.o);
+
+// half-inning over: unfinished at-bat is cancelled, that batter leads off next time
+const endInn=()=>{const T=BT();T.pas=T.pas.filter(p=>p.done);
+if(S.cur.side!=topSide())S.cur.inn++;
+S.cur.side=1-S.cur.side;S.cur.outs=0;V=null;if(S.cur.inn>S.inns)S.inns=S.cur.inn};
+// event order per game, so ER can tell runs before/after the 3rd would-be out
+const tick=()=>S.q=(S.q||0)+1;
+// reached via error: E*, WT*, MF*, *-E*, K2-E3, KE2 (dropped 3rd strike)
+const isErr=s=>/E\d|^WT|^MF|^KE2/.test(s);
+const scored=(p,ue)=>{if(ue)p.ue=true;p.b=4;p.run=true;p.qr=tick()};
+const out=p=>{p.opi=ensureP(FT());p.qo=tick();p.o=++S.cur.outs;if(S.cur.outs>=3)endInn()};
+// fielding credits from a play symbol: [pos, 'PO'|'A'|'E']; last fielder in a chain gets PO (or E), the rest A
+const cred=s=>{let m;s=String(s||'');if(m=s.match(/^(?:F|FF|PO)(\d)$/))return[[m[1],'PO']];if(s=='K2'||s=='KC')return[['2','PO']];if(s=='KE2')return[['2','E']];
+if(m=s.match(/^(?:E|WT|MF)(\d)$/))return[[m[1],'E']];s=s.replace(/^K(?=2-)/,'');if(!/^\d(-E?\d)*$/.test(s))return[];
+const a=s.split('-');return a.map((x,i)=>i<a.length-1?[x,'A']:x[0]=='E'?[x.slice(1),'E']:[x,'PO'])};
+// fielder name at the time of the play: pos 1 = pitcher on the mound, else line-up POS
+const posName=(F,pos)=>{if(pos=='1')return pNow(F);const s=F.slots.find(s=>s.at(-1).pos.trim()==pos);return(s&&s.at(-1).n)||(F.flex.pos.trim()==pos&&F.flex.n)||POS[pos]+' '+F.name};
+const credit=(F,s)=>cred(s).map(([p,t])=>[posName(F,p),t,p]);
+const result=(sym,on)=>{const p=curNew(),T=BT();p.r=sym;p.fx=credit(FT(),sym);p.done=true;T.bat=(T.bat+1)%9;if(on){p.b=on;if(isErr(sym)){p.ue=true;p.qe=tick()}if(on>=4)scored(p)}else out(p)};
+
+const pitch=t=>act(()=>{const p=curNew(),[b,s]=count(p);
+if(t=='B'&&b==3)return result('BB',1); // 4th ball not shown in count
+if((t=='X'||t=='C')&&s==2)return result(t=='X'?'K2':'KC',0);
+p.pit.push(t)});
+
+// [label, symbol, bases on (0 = out), fielder mode: 0 none, 1 one, 's' sequence, 'e' sequence ending in error]
+const HITS=[['Single −','−',1,1],['Double =','=',2,1],['Triple ≡','≡',3,1],['Home run','HR',4,0]];
+const ONS=[['BB','BB',1,0],['HPB','HPB',1,0],['Error E*','E',1,1],['Wild throw WT*','WT',1,1],['Muffed fly MF*','MF',1,1],['Assist→error *-E*','',1,'e'],["Fielder's choice FC*",'FC',1,1],['KE2','KE2',1,0],['KWP','KWP',1,0],['K2-E3','K2-E3',1,0]];
+const OUTS=[['Fly F*','F',0,1],['Foul fly FF*','FF',0,1],['Put out PO*','PO',0,1],['Assist *-*','',0,'s'],['K2 swing','K2',0,0],['KC called','KC',0,0],['K2-3','K2-3',0,0]];
+const fseq=(fs,m)=>m=='e'?fs.slice(0,-1).concat('E'+fs.at(-1)).join('-'):fs.join('-');
+const btns=(arr,id,cls)=>{$(id).innerHTML=arr.map((a,i)=>`<button class="b ${cls}" data-g="${id}" data-i="${i}">${a[0]}</button>`).join('')};
+btns(HITS,'hits','on');btns(ONS,'ons','');btns(OUTS,'outsb','out');
+const G={hits:HITS,ons:ONS,outsb:OUTS};
+
+const ask=(label,mode,done)=>{P={label,mode,fs:[],done};draw()};
+const choose=([label,sym,on,mode])=>{
+if(!mode)return act(()=>result(sym,on));
+ask(label,mode,fs=>act(()=>result(mode==1?sym+fs[0]:fseq(fs,mode),on)))};
+
+const diamond=p=>{const pts=[[30,52],[52,30],[30,8],[8,30],[30,52]],n=Math.min(p.b,4);
+const path=pts.slice(0,n+1).map(q=>q.join(',')).join(' ');
+return `<svg width="60" height="60" viewBox="0 0 60 60" aria-hidden="true"><polygon points="30,52 52,30 30,8 8,30" fill="${p.run?'var(--grass)':'none'}" stroke="var(--line)"/>${n?`<polyline points="${path}" fill="none" stroke="var(--grass)" stroke-width="3"/>`:''}${p.o?`<circle cx="30" cy="30" r="10" fill="none" stroke="var(--clay)" stroke-width="2"/><text x="30" y="35" text-anchor="middle" font-size="14" font-weight="700" fill="var(--clay)">${p.o}</text>`:''}</svg>`};
+const pitchTxt=p=>p.pit.map(t=>t=='B'?'•':t).join('');
+const half=i=>(i==topSide()?'T':'B');
+
+function lineupHTML(T,ti){
+return `<div class="lbl"><b>${esc(T.name)}</b> (${half(ti)=='T'?'TOP':'BOTTOM'}) — batting order</div><div class="lu"><span class="h">BAT</span><span class="h">Nama</span><span class="h">UNI</span><span class="h">POS</span><span></span>`+T.slots.map((s,b)=>s.map((q,j)=>`<span>${j?'':b+1}</span><input data-ti="${ti}" data-s="${b}" data-j="${j}" data-k="n" value="${esc(q.n)}" placeholder="${j?'Sub':'SURNAME Nama'}" aria-label="Nama slot ${b+1}"><input data-ti="${ti}" data-s="${b}" data-j="${j}" data-k="u" value="${esc(q.u)}" inputmode="numeric" aria-label="Uniform"><input data-ti="${ti}" data-s="${b}" data-j="${j}" data-k="pos" value="${esc(q.pos)}" aria-label="Posisi">${j?`<input data-ti="${ti}" data-s="${b}" data-j="${j}" data-k="w" value="${esc(q.w)}" placeholder="B5 / RE T7" aria-label="Bila" style="width:7em">`:`<button class="b" data-ti="${ti}" data-sub="${b}">+ Sub</button>`}`).join('')).join('')+`<span>10</span><input data-ti="${ti}" data-flex="n" value="${esc(T.flex.n)}" placeholder="FLEX (fielder untuk DP)" aria-label="Flex"><input data-ti="${ti}" data-flex="u" value="${esc(T.flex.u)}" aria-label="Flex uniform"><input data-ti="${ti}" data-flex="pos" value="${esc(T.flex.pos)}" aria-label="Flex posisi"><span></span></div><div class="lbl">Bench list ${esc(T.name)} (satu nama satu baris)</div><textarea data-bench="${ti}" rows="3" aria-label="Bench list ${esc(T.name)}">${esc(T.bench)}</textarea>`}
+
+function draw(){
+const [A,O]=S.t,vi=V??S.cur.side,T=S.t[vi];
+$('ttl').textContent=A.name+' v '+O.name;
+[0,1].forEach(i=>{const b=$('v'+i);b.textContent=`${S.t[i].name} (${half(i)})`;b.classList.toggle('on',i==vi);b.setAttribute('aria-pressed',i==vi)});
+// grid of the viewed team
+const lastOut={};T.pas.forEach(p=>{if(p.o==3)lastOut[p.inn]=p.bat});
+let h='<thead><tr><th>Batter</th>'+Array.from({length:S.inns},(_,i)=>`<th>${i+1}</th>`).join('')+'</tr></thead><tbody>';
+T.slots.forEach((s,b)=>{const l=s.at(-1);
+h+=`<tr><td class="nm"><b>${b+1}. ${esc(name(T,b))}</b><small>${esc(l.pos?'POS '+l.pos:'')} ${esc(l.u?'#'+l.u:'')}${s.length>1?' · '+s.length+' pemain':''}</small></td>`;
+for(let i=1;i<=S.inns;i++){const ps=T.pas.filter(q=>q.inn==i&&q.bat==b);
+const now=vi==S.cur.side&&S.cur.inn==i&&T.bat==b,end=lastOut[i]!==undefined&&(lastOut[i]+1)%9==b&&!ps.length;
+h+=`<td class="c${now?' now':''}${end?' end':''}">`+ps.map(q=>`<span class="pa"><span class="pc">${esc(pitchTxt(q))}</span>${diamond(q)}<span class="rs">${esc(q.r)}${q.ro?' / '+esc(q.ro):''}</span></span>`).join('')+'</td>'}
+h+='</tr>'});
+$('grid').innerHTML=h+'</tbody>';
+// scoreboard, top team first
+const started=(i,n)=>n<S.cur.inn||(n==S.cur.inn&&(i==S.cur.side||i==topSide()));
+const tot=[0,0],rows=[0,1].map(i=>{let c=0,r='';for(let n=1;n<=S.inns;n++){const x=S.t[i].pas.filter(p=>p.inn==n&&p.run).length;c+=x;r+=`<td>${started(i,n)?x+' / '+c:''}</td>`}tot[i]=c;return`<tr><th>${esc(S.t[i].name)}</th>${r}<td class="tot">${c}</td></tr>`});
+$('sb').innerHTML=`<thead><tr><th>Team</th>${Array.from({length:S.inns},(_,i)=>`<th>${i+1}</th>`).join('')}<th>R</th></tr></thead><tbody>${rows[topSide()]+rows[1-topSide()]}</tbody>`;
+const [ct,co]=tot;
+$('res').textContent=ct==co?`Seri ${ct} - ${co}`:ct>co?`Won by ${A.name} ${ct} - ${co}`:`Won by ${O.name} ${co} - ${ct}`;
+// batting stats per player (subs kept apart via p.pl; old saves without pl count for the starter)
+$('stats').innerHTML=S.t.map(T=>{const z=()=>({pa:0,ab:0,h:0,r:0,k:0,fb:0}),add=(a,p)=>{if(!p.done)return;a.pa++;const fb=p.r=='BB'||p.r=='HPB';a.fb+=fb;a.ab+=!fb;a.h+=/^(−|=|≡|HR)/.test(p.r);a.k+=p.r.startsWith('K');a.r+=p.run},tt=z();
+const rows=T.slots.flatMap((s,b)=>s.map((q,j)=>{const a=z();T.pas.forEach(p=>{if(p.bat==b&&(p.pl||0)==j){add(a,p);add(tt,p)}});return[`${b+1}. ${q.n||(j?'Sub':'Batter '+(b+1))}${j?' (sub)':''}`,a,j]})).filter(([n,a,j])=>a.pa||!j);
+const tr=(n,a,c='')=>`<tr${c}><td>${esc(n)}</td><td>${a.pa}</td><td>${a.ab}</td><td>${a.h}</td><td>${a.r}</td><td>${a.k}</td><td>${a.fb}</td><td>${a.ab?(a.h/a.ab).toFixed(3).replace(/^0/,''):'-'}</td></tr>`;
+return `<div class="lbl"><b>${esc(T.name)}</b></div><div class="scroll"><table class="g st"><thead><tr><th>Pemain</th><th>PA</th><th>AB</th><th>H</th><th>R</th><th>K</th><th>Free base</th><th>AVG</th></tr></thead><tbody>${rows.map(([n,a])=>tr(n,a)).join('')}${tr('Jumlah',tt,' class="tl"')}</tbody></table></div>`}).join('');
+// earned runs of batting team O: run is unearned if runner reached/advanced on error or PB, or scored after
+// outs + error-reaches hit 3 in that inning (inning should have ended). Old saves without order count as earned unless ue.
+const earned=O=>{const s=new Set(),by={};O.pas.forEach(p=>(by[p.inn]??=[]).push(p));
+for(const ps of Object.values(by)){const ev=[];ps.forEach(p=>{if(p.qo)ev.push([p.qo,0]);if(p.qe)ev.push([p.qe,0]);if(p.run)ev.push([p.qr??0,1,p])});
+ev.sort((a,b)=>a[0]-b[0]);let w=0;for(const[,r,p]of ev){if(!r)w++;else if(!p.ue&&w<3)s.add(p)}}return s};
+// fielding stats of F from the other team's plays (old saves: credits rebuilt from symbols with current line-up)
+$('fstats').innerHTML=[0,1].map(fi=>{const F=S.t[fi],O=S.t[1-fi],m=new Map();
+F.slots.forEach(s=>{const q=s.at(-1);if(q.n)m.set(q.n,{pos:q.pos,po:0,a:0,e:0})});if(F.flex.n)m.set(F.flex.n,{pos:F.flex.pos,po:0,a:0,e:0});
+O.pas.forEach(p=>[...(p.fx??(p.done?credit(F,p.r):[])),...(p.rfx??(p.ro?credit(F,p.ro):[]))].forEach(([n,t,pos])=>{if(!m.has(n))m.set(n,{pos,po:0,a:0,e:0});m.get(n)[t.toLowerCase()]++}));
+const tt={po:0,a:0,e:0},tr=(n,x,c='')=>{const tc=x.po+x.a+x.e;return`<tr${c}><td>${esc(n)}</td><td>${esc(x.pos??'')}</td><td>${x.po}</td><td>${x.a}</td><td>${x.e}</td><td>${tc}</td><td>${tc?((x.po+x.a)/tc).toFixed(3).replace(/^0/,''):'-'}</td></tr>`};
+const rows=[...m].map(([n,x])=>{tt.po+=x.po;tt.a+=x.a;tt.e+=x.e;return tr(n,x)}).join('');
+return `<div class="lbl"><b>${esc(F.name)}</b></div><div class="scroll"><table class="g st"><thead><tr><th>Pemain</th><th>POS</th><th>PO</th><th>A</th><th>E</th><th>TC</th><th>FPCT</th></tr></thead><tbody>${rows||'<tr><td colspan="7">Isi line-up dulu.</td></tr>'}${tr('Jumlah',tt,' class="tl"')}</tbody></table></div>`}).join('');
+// pitching stats: F's pitchers vs the other team's at-bats (old saves without pi/opi go to the starter)
+$('pstats').innerHTML=[0,1].map(fi=>{const F=S.t[fi],O=S.t[1-fi],pp=F.pp?.length?F.pp:[{n:autoN(F),w:'Start'}];
+const st=pp.map(()=>({o:0,bf:0,pc:0,h:0,r:0,er:0,bb:0,hp:0,k:0})),ER=earned(O);
+O.pas.forEach(p=>{const a=st[p.pi||0];if(!a)return;a.pc+=p.pit.length+(p.done?1:0);if(p.o&&st[p.opi??p.pi??0])st[p.opi??p.pi??0].o++;if(!p.done)return;
+a.bf++;a.h+=/^(−|=|≡|HR)/.test(p.r);a.r+=p.run;a.er+=ER.has(p);a.bb+=p.r=='BB';a.hp+=p.r=='HPB';a.k+=p.r.startsWith('K')});
+return `<div class="lbl"><b>${esc(F.name)}</b></div><div class="scroll"><table class="g st"><thead><tr><th>Pitcher</th><th>Masuk</th><th>IP</th><th>BF</th><th>Pitch</th><th>H</th><th>R</th><th>ER</th><th>ERA</th><th>BB</th><th>HPB</th><th>K</th></tr></thead><tbody>${pp.map((q,i)=>{const a=st[i];return`<tr${F.pp?.length&&i==F.pc?' class="tl"':''}><td>${esc(q.n)}</td><td>${esc(q.w)}</td><td>${Math.floor(a.o/3)}.${a.o%3}</td><td>${a.bf}</td><td>${a.pc}</td><td>${a.h}</td><td>${a.r}</td><td>${a.er}</td><td>${a.o?(a.er*21/a.o).toFixed(2):'-'}</td><td>${a.bb}</td><td>${a.hp}</td><td>${a.k}</td></tr>`}).join('')}</tbody></table></div>`}).join('');
+const FF=FT();$('pteam').textContent='Pitcher — '+FF.name;$('pname').textContent=pNow(FF);
+$('roster').innerHTML=roster(FF).map(n=>`<option value="${esc(n)}">`).join('');
+// pad acts on the batting team
+const B=BT(),p=cur(),[b,s]=count(p);
+$('inn').textContent=half(S.cur.side)+S.cur.inn;
+$('cnt').innerHTML=`${b}-${s}<small>B-S</small>`;
+$('outs').innerHTML=[0,1].map(i=>`<i class="${i<S.cur.outs?'x':''}"></i>`).join('');
+$('bteam').textContent='At bat — '+B.name;
+$('bat').textContent=`${B.bat+1}. ${name(B,B.bat)}`+(p&&p.pit.length?'  ·  '+pitchTxt(p):'');
+$('pick').innerHTML=P?`<div class="pick"><b>${esc(P.label)}</b> — ${P.mode==1?'pilih fielder':'tekan fielder ikut urutan, kemudian Siap'}${P.fs.length?': <b>'+esc(P.mode=='e'?fseq(P.fs,'e'):P.fs.join('-'))+'</b>':''}<div class="row" style="margin-top:8px">${POS.slice(1).map((x,i)=>`<button class="b" data-f="${i+1}">${i+1}<small style="margin-inline-start:4px;opacity:.7">${x}</small></button>`).join('')}${P.mode!=1?'<button class="b k" id="ok">Siap</button>':''}<button class="b" id="cxl">Batal</button></div></div>`:'';
+const rs=runners();
+$('run').innerHTML=rs.length?rs.map(r=>{const k=B.pas.indexOf(r);return`<div class="runner"><b>${esc(name(B,r.bat))} @ ${['','1st','2nd','3rd'][r.b]}</b><button class="b on" data-adv="${k}">+1 base</button><button class="b" data-adv="${k}" data-e="1">+1 error/PB</button><button class="b on" data-home="${k}">Run</button><button class="b" data-home="${k}" data-e="1">Run (error/PB)</button><button class="b out" data-rout="${k}">Out…</button></div>`}).join(''):'<p class="note">Tiada runner. Tip: rekod batter dulu, lepas tu gerakkan runner.</p>';
+// lineup form (not while typing in it)
+if(!$('lineup').contains(document.activeElement)){
+$('tm').value=A.name;$('op').value=O.name;$('top').checked=S.top;
+$('lus').innerHTML=lineupHTML(A,0)+'<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">'+lineupHTML(O,1)}
+}
+
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+if(d.t){document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x==t));['score','lineup','guide'].forEach(s=>$(s).hidden=s!=d.t);return}
+if(d.v){V=+d.v==S.cur.side?null:+d.v;return draw()}
+if(d.p)return pitch(d.p);
+if(d.a=='foul')return ask('Foul — fielder paling dekat',1,fs=>act(()=>curNew().pit.push(fs[0])));
+if(d.g)return choose(G[d.g][d.i]);
+if(d.f){P.fs.push(d.f);if(P.mode==1){const x=P;P=null;x.done(x.fs)}else draw();return}
+if(t.id=='ok'){if(!P.fs.length)return;const x=P;P=null;return x.done(x.fs)}
+if(t.id=='cxl'){P=null;return draw()}
+const R=k=>BT().pas[k];
+if(d.adv)return act(()=>{const r=R(d.adv);if(r.b>=3)scored(r,d.e);else{r.b++;if(d.e)r.ue=true}});
+if(d.home)return act(()=>scored(R(d.home),d.e));
+if(d.rout)return ask('Runner out (cth caught stealing 2-6)','s',fs=>act(()=>{const r=R(d.rout);r.ro=fs.join('-');r.rfx=credit(FT(),r.ro);out(r)}));
+if(d.sub)return act(()=>S.t[d.ti].slots[d.sub].push({n:'',u:'',pos:'',w:half(S.cur.side)+S.cur.inn}));
+if(t.id=='chp'){$('chpbox').hidden=false;$('pin').value='';return $('pin').focus()}
+if(t.id=='pcx'){$('chpbox').hidden=true;return}
+if(t.id=='pok'){const n=$('pin').value.trim();if(!n)return $('pin').focus();$('chpbox').hidden=true;
+// a returning pitcher keeps one row; w notes half-inning/batter of the change, e.g. T7/3
+return act(()=>{const F=FT();ensureP(F);const w=half(S.cur.side)+S.cur.inn+'/'+(BT().bat+1);let i=F.pp.findIndex(q=>q.n.toLowerCase()==n.toLowerCase());if(i<0){F.pp.push({n,w});i=F.pp.length-1}else F.pp[i].w+=', '+w;F.pc=i;const c=cur();if(c&&!c.pit.length)c.pi=i})}
+if(t.id=='xls')return exportXlsx();if(t.id=='pdf')return exportPdf();
+if(t.id=='undo'){if(H.length){S=JSON.parse(H.pop());P=null;V=null;save();draw()}return}
+if(t.id=='endi')return act(endInn);
+if(t.id=='data'){$('js').value=JSON.stringify(S);$('msg').textContent='';return $('dlg').showModal()}
+if(t.id=='cls')return $('dlg').close();
+if(t.id=='cpy'){navigator.clipboard.writeText($('js').value).then(()=>$('msg').textContent='Dah copy.',()=>$('msg').textContent='Copy gagal — pilih teks dan copy manual.');return}
+if(t.id=='load'){try{const d=mig(JSON.parse($('js').value));if(!d)throw 0;act(()=>S=d);$('msg').textContent='Game dimuatkan.'}catch(x){$('msg').textContent='JSON tak sah.'}return}
+if(t.id=='new'){if(t.textContent!='Pasti? Tekan lagi'){t.textContent='Pasti? Tekan lagi';return}t.textContent='Game baru';act(()=>S=blank());$('dlg').close()}
+});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset,T=S.t[d.ti];
+if(d.s)T.slots[d.s][d.j][d.k]=t.value;
+else if(d.flex)T.flex[d.flex]=t.value;
+else if(d.bench)S.t[d.bench].bench=t.value;
+else if(t.id=='tm')S.t[0].name=t.value;else if(t.id=='op')S.t[1].name=t.value;
+else if(t.id=='top'){S.top=t.checked;if(!S.t.some(x=>x.pas.length))S.cur.side=topSide()}
+else return;
+save();draw()});
+
+// exports: libraries load on first use only
+const lib=(src,ok)=>ok()?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Gagal muat library — semak internet.'));document.head.append(s)});
+const CDN='https://cdnjs.cloudflare.com/ajax/libs/';
+const xm=t=>$('xmsg').textContent=t;
+const fname=ext=>`${S.t[0].name} v ${S.t[1].name} ${new Date().toLocaleDateString('en-CA')}`.replace(/[\\/:*?"<>|]/g,'-')+'.'+ext;
+// all stat tables with a sheet/section label
+const tables=()=>[['Skor',$('sb')],...[['stats','Batting'],['pstats','Pitching'],['fstats','Fielding']].flatMap(([id,l])=>[...$(id).querySelectorAll('table')].map((t,i)=>[l+' '+S.t[i].name,t]))];
+async function saveFile(name,blob){
+const d=await window.claude?.use?.('downloads')?.catch(()=>null);
+if(d){try{await d.save({filename:name,data:blob});xm('Disimpan: '+name)}catch(e){xm(e.code=='declined'?'Dibatalkan.':e.code=='host_unavailable'?'App ni tak boleh simpan fail — buka dalam browser.':'Tak dapat simpan ('+(e.code||e.message)+').')}return}
+if(window.claude){xm('Download tak tersedia dalam paparan ni.');return}
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4e3);xm('Disimpan: '+name)}
+async function exportXlsx(){xm('Sedang sediakan Excel…');
+try{await lib(CDN+'xlsx/0.18.5/xlsx.full.min.js',()=>window.XLSX);
+const wb=XLSX.utils.book_new(),used=new Set();
+tables().forEach(([l,t])=>{let n=l.replace(/[\\/?*[\]:]/g,'').slice(0,31),k=2;while(used.has(n))n=n.slice(0,28)+' '+k++;used.add(n);XLSX.utils.book_append_sheet(wb,XLSX.utils.table_to_sheet(t,{raw:false}),n)});
+const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+await saveFile(fname('xlsx'),new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}catch(e){xm(e.message)}}
+async function exportPdf(){xm('Sedang sediakan PDF…');
+try{await lib(CDN+'jspdf/2.5.1/jspdf.umd.min.js',()=>window.jspdf);await lib(CDN+'jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',()=>window.jspdf?.jsPDF?.API?.autoTable);
+const doc=new jspdf.jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
+doc.setFontSize(18);doc.text(`${S.t[0].name} v ${S.t[1].name}`,40,44);doc.setFontSize(11);doc.text(`${$('res').textContent} · ${new Date().toLocaleDateString('ms-MY')}`,40,62);
+let y=80;tables().forEach(([l,t])=>{if(y>500){doc.addPage();y=44}doc.setFontSize(12);doc.text(l,40,y+10);
+doc.autoTable({html:t,startY:y+16,margin:{left:40,right:40},styles:{fontSize:9,cellPadding:3},headStyles:{fillColor:[23,63,42]},useCss:false});y=doc.lastAutoTable.finalY+20});
+await saveFile(fname('pdf'),doc.output('blob'))}catch(e){xm(e.message)}}
+// installable web app: service worker only on a real https site, never inside Claude
+if('serviceWorker' in navigator&&location.protocol=='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(start):start(hot?.data);
+
+// self-check: count logic, v1 migration
+{const k=count({pit:['B','C','2','5','X']});console.assert(k[0]==1&&k[1]==2,'count');
+const m=mig({team:'A',opp:'B',slots:[[{n:'x'}]],pas:[],cur:{inn:2,bat:3,outs:1}});console.assert(m.t[0].bat==3&&m.t[1].name=='B'&&m.cur.inn==2,'mig');}
+}
+</script>
+</body>
+</html>
