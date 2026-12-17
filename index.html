@@ -65,6 +65,12 @@ table.g{border-collapse:collapse;width:100%;background:var(--panel)}
 .g td.nm small{display:block;color:var(--mute);font-size:13px}
 .g td.nm .sb2{margin-top:4px;padding-top:4px;border-top:1px dashed var(--line,#ccc)}
 .g td.nm .was{color:var(--mute)}
+#tipbox{position:fixed;z-index:60;max-width:min(320px,calc(100vw - 16px));background:#14201a;color:#fff;font-size:14px;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#tipbox b{color:#f3c98b}
+th[data-gl]{cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
+#pad button,#run button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.gloss{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:8px 0 16px}
+.gloss dt{font-weight:700;white-space:nowrap}.gloss dd{margin:0}
 .g td.c{width:68px;min-width:68px;height:74px;text-align:center}
 .g td.now{outline:3px solid var(--clay);outline-offset:-3px}
 .g td.end{background:linear-gradient(to top right,transparent calc(50% - 1px),var(--clay) 50%,transparent calc(50% + 1px))}
@@ -212,6 +218,9 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 <section id="guide" hidden>
 <div class="guide">
 <div class="tip"><b>Ringkasnya:</b> team scorer rekod <i>setiap pitch</i>, cara batter sampai base atau kena out, siapa fielder terlibat (guna nombor 1–9), dan larian setiap inning. Ragu-ragu? Bagi benefit kepada batter (safe hit, bukan error). Tak tahu simbol? Tulis OUT atau ON.</div>
+<div class="tip" style="margin-top:8px"><b>Tip:</b> tekan header jadual untuk lihat maksud singkatan. Tekan lama butang rekod (cth KE2, FC*) untuk lihat maksud tanpa merekod apa-apa.</div>
+<h2>Kamus singkatan</h2>
+<dl id="gloss" class="gloss"></dl>
 
 <h2>1. Tugas scorer (Duties)</h2>
 <ul>
@@ -594,6 +603,88 @@ $('lkok').addEventListener('click',async()=>{const d=await checkKey($('lk').valu
 if(badMsg(d))return $('lkmsg').textContent=badMsg(d);
 try{localStorage.setItem(LK,$('lk').value.trim())}catch(e){}LIC=true;$('lock').hidden=true;showLic(d)});
 gate();
+// glossary: tap a table header, or long-press a scoring button, to read what it means
+const GL={
+'PA':'Plate appearance — berapa kali pemain datang bat, apa pun keputusannya.',
+'AB':'At bat — PA tolak BB, HPB, sacrifice dan interference.',
+'H':'Hit — batter sampai base dengan pukulan sah (bukan error atau fielder\u2019s choice).',
+'R':'Run — pemain sampai home plate dan dapat mata.',
+'RBI':'Runs batted in — run yang berlaku sebab tindakan batter (hit, sac fly, walk dengan base penuh). Run dari error atau wild pitch tak dikira.',
+'SB':'Stolen base — runner curi base semasa pitch.',
+'SB (curi base)':'Stolen base — runner curi base semasa pitch. Tekan selepas rekod pitch tu.',
+'CS':'Caught stealing — runner kena out semasa cuba curi base.',
+'CS…':'Caught stealing — runner kena out semasa curi base. Pilih fielder yang terlibat.',
+'K':'Strikeout — batter kena 3 strike.',
+'Free base':'Base percuma = BB + HPB.',
+'AVG':'Batting average = H ÷ AB (cth .333).',
+'IP':'Innings pitched — out yang dibuat semasa pitcher ni ÷ 3. .1 = 1 out, .2 = 2 out.',
+'BF':'Batters faced — bilangan batter yang dihadapi pitcher.',
+'Pitch':'Jumlah pitch yang dibaling.',
+'Masuk':'Bila pitcher masuk main (inning).',
+'ER':'Earned run — run yang tak berlaku sebab error atau passed ball. Dikira ke atas pitcher.',
+'ERA':'Earned run average = ER × 7 ÷ IP (game 7 inning).',
+'BB':'Base on balls (walk) — 4 ball, batter dapat 1st base.',
+'HPB':'Hit by pitch — batter kena bola pitch, dapat 1st base.',
+'WP':'Wild pitch — pitch terlalu liar, catcher tak dapat kawal, runner maju. Salah pitcher.',
+'Wild pitch':'Wild pitch — pitch terlalu liar, catcher tak dapat kawal, semua runner maju 1 base. Salah pitcher. Rekod pitch dulu, kemudian tekan ni.',
+'PB':'Passed ball — catcher patut tangkap tapi terlepas, runner maju. Salah catcher, run tak earned.',
+'Passed ball':'Passed ball — catcher patut tangkap tapi terlepas, semua runner maju 1 base. Salah catcher. Rekod pitch dulu, kemudian tekan ni.',
+'POS':'Posisi: 1 P, 2 C, 3 1B, 4 2B, 5 3B, 6 SS, 7 LF, 8 CF, 9 RF.',
+'PO':'Put out — fielder yang buat out (tangkap fly, pijak base, tag runner).',
+'A':'Assist — fielder yang baling atau sentuh bola sebelum out dibuat.',
+'E':'Error — kesilapan fielder yang beri base atau selamatkan batter/runner.',
+'TC':'Total chances = PO + A + E.',
+'FPCT':'Fielding percentage = (PO + A) ÷ TC.',
+'• Ball':'Ball — pitch di luar strike zone dan batter tak hayun. 4 ball = walk.',
+'X Swing':'Swinging strike — batter hayun dan tak kena bola.',
+'C Called':'Called strike — pitch dalam strike zone, batter tak hayun.',
+'Foul…':'Foul ball — bola dipukul keluar garisan foul. Dikira strike kecuali dah 2 strike.',
+'Single −':'Single — hit, batter sampai 1st base.',
+'Double =':'Double — hit, batter sampai 2nd base.',
+'Triple ≡':'Triple — hit, batter sampai 3rd base.',
+'Home run':'Home run — batter pusing semua base dan dapat run.',
+'Error E*':'Error — batter sampai base sebab fielder silap tangkap/kawal bola. Pilih fielder.',
+'Wild throw WT*':'Wild throw — balingan fielder terlalu liar, batter selamat. Pilih fielder yang baling.',
+'Muffed fly MF*':'Muffed fly — fielder terlepas bola fly yang patut ditangkap.',
+'Assist→error *-E*':'Assist ke error — fielder pertama baling betul, fielder penerima buat error (cth 6-E3).',
+'Fielder\u2019s choice FC*':'Fielder\u2019s choice — fielder pilih buat out pada runner lain, batter sampai base.',
+"Fielder's choice FC*":'Fielder\u2019s choice — fielder pilih buat out pada runner lain, batter sampai base.',
+'KE2':'Strike 3 terlepas — catcher tak tangkap strike ketiga, batter lari dan sampai 1st (error catcher).',
+'KWP':'Strike 3 + wild pitch — strike ketiga jadi wild pitch, batter lari dan sampai 1st.',
+'K2-E3':'Strike 3 terlepas — catcher baling ke 1st, tapi 1st baseman buat error, batter selamat.',
+'Fly F*':'Fly out — bola fly ditangkap sebelum jatuh. Pilih fielder (cth F8).',
+'Foul fly FF*':'Foul fly out — bola foul ditangkap sebelum jatuh.',
+'Put out PO*':'Put out tanpa bantuan — fielder buat out sendiri (pijak base atau tag).',
+'Assist *-*':'Ground out dengan balingan — cth 6-3: SS baling ke 1st base.',
+'K2 swing':'Strikeout hayun — strike ketiga, batter hayun, catcher tangkap.',
+'KC called':'Strikeout tak hayun — strike ketiga dipanggil umpire.',
+'K2-3':'Strike 3 terlepas — catcher baling ke 1st, batter out.',
+'+1 base':'Runner maju 1 base (cth semasa hit atau balingan).',
+'+1 error/PB':'Runner maju 1 base sebab error atau passed ball (tak earned).',
+'Run':'Runner sampai home — run dikira.',
+'Run (error/PB)':'Runner sampai home sebab error atau passed ball — run tak earned.',
+'Out…':'Runner kena out. Pilih fielder yang terlibat.',
+'−1':'Undur runner 1 base (betulkan kesilapan).'
+};
+const glOf=e=>GL[e.textContent.trim()];
+$('gloss').innerHTML=Object.entries(GL).filter(([k])=>k!=="Fielder's choice FC*"&&k!=='SB (curi base)'&&k!=='CS…').map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+const tipEl=document.createElement('div');tipEl.id='tipbox';tipEl.hidden=true;tipEl.setAttribute('role','tooltip');document.body.append(tipEl);
+const showTip=(el,txt)=>{tipEl.innerHTML=`<b>${esc(el.textContent.trim())}</b><br>${esc(txt)}`;tipEl.hidden=false;
+const r=el.getBoundingClientRect(),w=tipEl.offsetWidth,hh=tipEl.offsetHeight;
+tipEl.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
+tipEl.style.top=(r.bottom+hh+8<innerHeight?r.bottom+6:Math.max(8,r.top-hh-6))+'px'};
+let lp,lpFired=false;
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');clearTimeout(lp);if(!b||!glOf(b))return;
+lp=setTimeout(()=>{lpFired=true;showTip(b,glOf(b))},450)},true);
+['pointerup','pointercancel','scroll'].forEach(t=>document.addEventListener(t,()=>clearTimeout(lp),true));
+document.addEventListener('click',e=>{
+if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation();return} // long-press only explains, never records
+const th=e.target.closest('th');if(th&&glOf(th)){showTip(th,glOf(th));e.stopPropagation();return}
+tipEl.hidden=true},true);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('button')&&glOf(e.target.closest('button')))e.preventDefault()},true);
+// desktop: hover shows the same text; tables are redrawn, so mark headers lazily
+document.addEventListener('mouseover',e=>{const x=e.target.closest('th,button');if(x&&!x.title&&glOf(x))x.title=glOf(x)});
+const markTh=()=>document.querySelectorAll('th:not([data-gl])').forEach(t=>{if(glOf(t))t.dataset.gl=''});markTh();new MutationObserver(markTh).observe(document.body,{childList:true,subtree:true});
 // installable web app: service worker only on a real https site, never inside Claude
 if('serviceWorker' in navigator&&location.protocol=='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
