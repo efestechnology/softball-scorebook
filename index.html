@@ -63,6 +63,8 @@ table.g{border-collapse:collapse;width:100%;background:var(--panel)}
 .g th{background:var(--grass);color:#fff;font:600 15px "Barlow Condensed";padding:6px}
 .g td.nm{min-width:130px;padding:6px;font-size:14px}
 .g td.nm small{display:block;color:var(--mute);font-size:13px}
+.g td.nm .sb2{margin-top:4px;padding-top:4px;border-top:1px dashed var(--line,#ccc)}
+.g td.nm .was{color:var(--mute)}
 .g td.c{width:68px;min-width:68px;height:74px;text-align:center}
 .g td.now{outline:3px solid var(--clay);outline-offset:-3px}
 .g td.end{background:linear-gradient(to top right,transparent calc(50% - 1px),var(--clay) 50%,transparent calc(50% + 1px))}
@@ -421,7 +423,9 @@ $('ttl').textContent=A.name+' v '+O.name;
 const lastOut={};T.pas.forEach(p=>{if(p.o==3)lastOut[p.inn]=p.bat});
 let h='<thead><tr><th>Batter</th>'+Array.from({length:S.inns},(_,i)=>`<th>${i+1}</th>`).join('')+'</tr></thead><tbody>';
 T.slots.forEach((s,b)=>{const l=s.at(-1);
-h+=`<tr><td class="nm"><b>${b+1}. ${esc(name(T,b))}</b><small>${esc(l.pos?'POS '+l.pos:'')} ${esc(l.u?'#'+l.u:'')}${s.length>1?' · '+s.length+' pemain':''}</small></td>`;
+// like a paper scoresheet: starter on top, each sub below it; the player now in the slot is bold
+h+=`<tr><td class="nm">${s.map((q,j)=>{const t=`${j?'↳ ':b+1+'. '}${esc(q.n||(j?'Sub':'Batter '+(b+1)))}`,on=j==s.length-1;
+return `<div class="${j?'sb2':''}${on?'':' was'}">${on?`<b>${t}</b>`:t}<small>${esc(q.pos?'POS '+q.pos:'')} ${esc(q.u?'#'+q.u:'')}${j&&q.w?' · masuk '+esc(q.w):''}</small></div>`}).join('')}</td>`;
 for(let i=1;i<=S.inns;i++){const ps=T.pas.filter(q=>q.inn==i&&q.bat==b);
 const now=vi==S.cur.side&&S.cur.inn==i&&T.bat==b,end=lastOut[i]!==undefined&&(lastOut[i]+1)%9==b&&!ps.length;
 h+=`<td class="c${now?' now':''}${end?' end':''}">`+ps.map(q=>`<span class="pa"><span class="pc">${esc(pitchTxt(q))}</span>${diamond(q)}<span class="rs">${esc(q.r)}${q.ro?' / '+esc(q.ro):''}${q.sb?' SB'+(q.sb>1?'×'+q.sb:''):''}${q.wp?' WP'+(q.wp>1?'×'+q.wp:''):''}${q.pb?' PB'+(q.pb>1?'×'+q.pb:''):''}</span></span>`).join('')+'</td>'}
