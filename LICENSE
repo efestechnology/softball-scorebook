@@ -3,16 +3,19 @@ Copyright (c) 2026 efestechnology. All rights reserved.
 Softball Scorebook ("the Software") is proprietary software owned by
 efestechnology.
 
-Permission is granted to anyone to USE the Software as published at
-https://efestechnology.github.io/softball-scorebook/ for personal and team
-scoring, free of charge.
+Use of the Software requires a valid licence code issued by efestechnology,
+either purchased or granted free of charge at efestechnology's sole
+discretion. A licence code is personal to the person named in it and may not
+be shared, sold or transferred. efestechnology may set an expiry date on any
+licence code.
 
 Without prior written permission from efestechnology, you may NOT:
   - copy, modify, merge or create derivative works of the source code;
   - publish, distribute, sublicense or host the Software or any part of it;
   - sell the Software or offer it as part of a paid product or service;
   - remove or change this copyright notice or the copyright shown in the
-    Software and its exports.
+    Software and its exports;
+  - bypass, disable or remove the licence check.
 
 Viewing the source code in this repository does not grant any of the rights
 above.

@@ -42,6 +42,7 @@ input,textarea{font:16px Barlow;padding:8px;border:1px solid var(--line);border-
 .board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:16px;align-items:start}
 @media(max-width:900px){.board{grid-template-columns:minmax(0,1fr)}#pad{order:-1}}
 #qb{display:none}
+#lock{position:fixed;inset:0;z-index:20;background:var(--grass);padding:16px;overflow:auto}#lock[hidden]{display:none}
 @media(max-width:900px){#qb{display:flex;position:fixed;inset:auto 0 0 0;z-index:5;gap:6px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--grass);color:#fff;box-shadow:0 -2px 10px rgba(0,0,0,.25)}
 #qb .b{flex:1 1 0;padding:6px 4px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff}#qb #toPad{background:#a94f22;border-color:#a94f22}
 #qc{font:700 18px 'Barlow Condensed';white-space:nowrap;padding-inline-end:2px}body{padding-bottom:84px}}
@@ -127,7 +128,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 <div class="card" style="margin-top:16px">
 <h2>Stats batting</h2>
 <div id="stats"></div>
-<p class="note">PA = plate appearance · AB = at bat (PA tolak BB &amp; HPB) · H = hit · R = run · RBI = run yang dihasilkan oleh play batter (tak dikira kalau batter selamat atas error / wild pitch) · RBI boleh diubah dengan − / + · SB = stolen base · CS = caught stealing · K = strike out (termasuk KE2, KWP, K2-E3) · Free base = BB + HPB · AVG = H ÷ AB.</p>
+<p class="note">PA = plate appearance · AB = at bat (PA tolak BB &amp; HPB) · H = hit · R = run · RBI = run yang dihasilkan oleh play batter (tak dikira kalau batter selamat atas error / wild pitch) · RBI boleh diubah dengan − / + · SB = stolen base · CS = caught stealing · WP / PB = wild pitch / passed ball (runner semua maju 1 base; rekod pitch dulu) · K = strike out (termasuk KE2, KWP, K2-E3) · Free base = BB + HPB · AVG = H ÷ AB.</p>
 </div>
 <div class="card" style="margin-top:16px">
 <h2>Stats pitching</h2>
@@ -163,6 +164,8 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 <button class="b" data-p="X">X Swing</button>
 <button class="b" data-p="C">C Called</button>
 <button class="b" data-a="foul">Foul…</button>
+<button class="b" id="wpB" data-wp="wp" hidden>Wild pitch</button>
+<button class="b" id="pbB" data-wp="pb" hidden>Passed ball</button>
 </div>
 
 <div class="lbl">Safe hit</div>
@@ -196,6 +199,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 </div>
 <div class="row" style="margin-top:8px">
 <label class="row"><input type="checkbox" id="top" style="width:auto"> Kami bat dulu (TOP)</label>
+<label class="row"><input type="checkbox" id="wppb" style="width:auto"> Rekod wild pitch &amp; passed ball (butang muncul bila ada runner)</label>
 </div>
 <p class="note">POS: 1 Pitcher · 2 Catcher · 3 1st · 4 2nd · 5 3rd · 6 SS · 7 LF · 8 CF · 9 RF · DP</p>
 <div id="lus"></div>
@@ -287,7 +291,15 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 </div>
 </section>
 
-<footer class="wrap" style="padding:8px 16px 28px;font-size:13px;color:var(--mute)">© 2026 efestechnology. Hak cipta terpelihara.</footer>
+<footer class="wrap" style="padding:8px 16px 28px;font-size:13px;color:var(--mute)">© 2026 efestechnology. Hak cipta terpelihara. <span id="lic"></span></footer>
+<div id="lock" hidden><div class="card" style="max-width:460px;margin:12vh auto 0">
+<h2>Aktifkan Softball Scorebook</h2>
+<p>App ni memerlukan kod lesen daripada efestechnology. Tampal kod yang awak terima di bawah.</p>
+<label for="lk">Kod lesen</label><textarea id="lk" rows="4" autocomplete="off" spellcheck="false"></textarea>
+<div class="row" style="margin-top:8px"><button class="b on" id="lkok">Aktifkan</button></div>
+<p class="note" id="lkmsg" role="status"></p>
+<p class="note">Belum ada kod? Hubungi efestechnology: <a href="https://github.com/efestechnology">github.com/efestechnology</a></p>
+</div></div>
 <div id="qb" role="toolbar" aria-label="Pitch cepat"><span id="qc"></span><button class="b" data-p="B">Ball</button><button class="b" data-p="X">Swing</button><button class="b" data-p="C">Called</button><button class="b" data-a="foul">Foul</button><button class="b" id="toPad">Result</button></div>
 <dialog id="dlg">
 <h2>Backup / reset</h2>
@@ -396,7 +408,8 @@ return `<div class="lbl"><b>${esc(T.name)}</b> (${half(ti)=='T'?'TOP':'BOTTOM'})
 
 function draw(){
 const [A,O]=S.t,vi=V??S.cur.side,T=S.t[vi];
-S.ev??={n:'',v:'',d:today()};
+S.ev??={n:'',v:'',d:today()};S.opt??={wppb:true};
+{const on=S.opt.wppb&&runners().length>0;$('wpB').hidden=$('pbB').hidden=!on;$('wppb').checked=S.opt.wppb}
 $('ttl').textContent=A.name+' v '+O.name;
 [['evn','n'],['evv','v'],['evd','d']].forEach(([i,k])=>{if(document.activeElement!==$(i))$(i).value=S.ev[k]});
 [0,1].forEach(i=>{const b=$('v'+i);b.textContent=`${S.t[i].name} (${half(i)})`;b.classList.toggle('on',i==vi);b.setAttribute('aria-pressed',i==vi)});
@@ -407,7 +420,7 @@ T.slots.forEach((s,b)=>{const l=s.at(-1);
 h+=`<tr><td class="nm"><b>${b+1}. ${esc(name(T,b))}</b><small>${esc(l.pos?'POS '+l.pos:'')} ${esc(l.u?'#'+l.u:'')}${s.length>1?' · '+s.length+' pemain':''}</small></td>`;
 for(let i=1;i<=S.inns;i++){const ps=T.pas.filter(q=>q.inn==i&&q.bat==b);
 const now=vi==S.cur.side&&S.cur.inn==i&&T.bat==b,end=lastOut[i]!==undefined&&(lastOut[i]+1)%9==b&&!ps.length;
-h+=`<td class="c${now?' now':''}${end?' end':''}">`+ps.map(q=>`<span class="pa"><span class="pc">${esc(pitchTxt(q))}</span>${diamond(q)}<span class="rs">${esc(q.r)}${q.ro?' / '+esc(q.ro):''}${q.sb?' SB'+(q.sb>1?'×'+q.sb:''):''}</span></span>`).join('')+'</td>'}
+h+=`<td class="c${now?' now':''}${end?' end':''}">`+ps.map(q=>`<span class="pa"><span class="pc">${esc(pitchTxt(q))}</span>${diamond(q)}<span class="rs">${esc(q.r)}${q.ro?' / '+esc(q.ro):''}${q.sb?' SB'+(q.sb>1?'×'+q.sb:''):''}${q.wp?' WP'+(q.wp>1?'×'+q.wp:''):''}${q.pb?' PB'+(q.pb>1?'×'+q.pb:''):''}</span></span>`).join('')+'</td>'}
 h+='</tr>'});
 $('grid').innerHTML=h+'</tbody>';
 // scoreboard, top team first
@@ -428,17 +441,18 @@ for(const ps of Object.values(by)){const ev=[];ps.forEach(p=>{if(p.qo)ev.push([p
 ev.sort((a,b)=>a[0]-b[0]);let w=0;for(const[,r,p]of ev){if(!r)w++;else if(!p.ue&&w<3)s.add(p)}}return s};
 // fielding stats of F from the other team's plays (old saves: credits rebuilt from symbols with current line-up)
 $('fstats').innerHTML=[0,1].map(fi=>{const F=S.t[fi],O=S.t[1-fi],m=new Map();
-F.slots.forEach(s=>{const q=s.at(-1);if(q.n)m.set(q.n,{pos:q.pos,po:0,a:0,e:0})});if(F.flex.n)m.set(F.flex.n,{pos:F.flex.pos,po:0,a:0,e:0});
-O.pas.forEach(p=>[...(p.fx??(p.done?credit(F,p.r):[])),...(p.rfx??(p.ro?credit(F,p.ro):[]))].forEach(([n,t,pos])=>{if(!m.has(n))m.set(n,{pos,po:0,a:0,e:0});m.get(n)[t.toLowerCase()]++}));
-const tt={po:0,a:0,e:0},tr=(n,x,c='')=>{const tc=x.po+x.a+x.e;return`<tr${c}><td>${esc(n)}</td><td>${esc(x.pos??'')}</td><td>${x.po}</td><td>${x.a}</td><td>${x.e}</td><td>${tc}</td><td>${tc?((x.po+x.a)/tc).toFixed(3).replace(/^0/,''):'-'}</td></tr>`};
-const rows=[...m].map(([n,x])=>{tt.po+=x.po;tt.a+=x.a;tt.e+=x.e;return tr(n,x)}).join('');
-return `<div class="lbl"><b>${esc(F.name)}</b></div><div class="scroll"><table class="g st"><thead><tr><th>Pemain</th><th>POS</th><th>PO</th><th>A</th><th>E</th><th>TC</th><th>FPCT</th></tr></thead><tbody>${rows||'<tr><td colspan="7">Isi line-up dulu.</td></tr>'}${tr('Jumlah',tt,' class="tl"')}</tbody></table></div>`}).join('');
+F.slots.forEach(s=>{const q=s.at(-1);if(q.n)m.set(q.n,{pos:q.pos,po:0,a:0,e:0,pb:0})});if(F.flex.n)m.set(F.flex.n,{pos:F.flex.pos,po:0,a:0,e:0,pb:0});
+(F.pb||[]).forEach(n=>{if(!m.has(n))m.set(n,{pos:'2',po:0,a:0,e:0,pb:0});m.get(n).pb++});
+O.pas.forEach(p=>[...(p.fx??(p.done?credit(F,p.r):[])),...(p.rfx??(p.ro?credit(F,p.ro):[]))].forEach(([n,t,pos])=>{if(!m.has(n))m.set(n,{pos,po:0,a:0,e:0,pb:0});m.get(n)[t.toLowerCase()]++}));
+const tt={po:0,a:0,e:0,pb:0},tr=(n,x,c='')=>{const tc=x.po+x.a+x.e;return`<tr${c}><td>${esc(n)}</td><td>${esc(x.pos??'')}</td><td>${x.po}</td><td>${x.a}</td><td>${x.e}</td><td>${x.pb}</td><td>${tc}</td><td>${tc?((x.po+x.a)/tc).toFixed(3).replace(/^0/,''):'-'}</td></tr>`};
+const rows=[...m].map(([n,x])=>{tt.po+=x.po;tt.a+=x.a;tt.e+=x.e;tt.pb+=x.pb;return tr(n,x)}).join('');
+return `<div class="lbl"><b>${esc(F.name)}</b></div><div class="scroll"><table class="g st"><thead><tr><th>Pemain</th><th>POS</th><th>PO</th><th>A</th><th>E</th><th>PB</th><th>TC</th><th>FPCT</th></tr></thead><tbody>${rows||'<tr><td colspan="8">Isi line-up dulu.</td></tr>'}${tr('Jumlah',tt,' class="tl"')}</tbody></table></div>`}).join('');
 // pitching stats: F's pitchers vs the other team's at-bats (old saves without pi/opi go to the starter)
 $('pstats').innerHTML=[0,1].map(fi=>{const F=S.t[fi],O=S.t[1-fi],pp=F.pp?.length?F.pp:[{n:autoN(F),w:'Start'}];
-const st=pp.map(()=>({o:0,bf:0,pc:0,h:0,r:0,er:0,bb:0,hp:0,k:0})),ER=earned(O);
+const st=pp.map((q,i)=>({o:0,bf:0,pc:0,h:0,r:0,er:0,bb:0,hp:0,k:0,wp:(F.wp||[]).filter(x=>x==i).length})),ER=earned(O);
 O.pas.forEach(p=>{const a=st[p.pi||0];if(!a)return;a.pc+=p.pit.length+(p.done?1:0);if(p.o&&st[p.opi??p.pi??0])st[p.opi??p.pi??0].o++;if(!p.done)return;
 a.bf++;a.h+=/^(−|=|≡|HR)/.test(p.r);a.r+=p.run;a.er+=ER.has(p);a.bb+=p.r=='BB';a.hp+=p.r=='HPB';a.k+=p.r.startsWith('K')});
-return `<div class="lbl"><b>${esc(F.name)}</b></div><div class="scroll"><table class="g st"><thead><tr><th>Pitcher</th><th>Masuk</th><th>IP</th><th>BF</th><th>Pitch</th><th>H</th><th>R</th><th>ER</th><th>ERA</th><th>BB</th><th>HPB</th><th>K</th></tr></thead><tbody>${pp.map((q,i)=>{const a=st[i];return`<tr${F.pp?.length&&i==F.pc?' class="tl"':''}><td>${esc(q.n)}</td><td>${esc(q.w)}</td><td>${Math.floor(a.o/3)}.${a.o%3}</td><td>${a.bf}</td><td>${a.pc}</td><td>${a.h}</td><td>${a.r}</td><td>${a.er}</td><td>${a.o?(a.er*21/a.o).toFixed(2):'-'}</td><td>${a.bb}</td><td>${a.hp}</td><td>${a.k}</td></tr>`}).join('')}</tbody></table></div>`}).join('');
+return `<div class="lbl"><b>${esc(F.name)}</b></div><div class="scroll"><table class="g st"><thead><tr><th>Pitcher</th><th>Masuk</th><th>IP</th><th>BF</th><th>Pitch</th><th>H</th><th>R</th><th>ER</th><th>ERA</th><th>BB</th><th>HPB</th><th>K</th><th>WP</th></tr></thead><tbody>${pp.map((q,i)=>{const a=st[i];return`<tr${F.pp?.length&&i==F.pc?' class="tl"':''}><td>${esc(q.n)}</td><td>${esc(q.w)}</td><td>${Math.floor(a.o/3)}.${a.o%3}</td><td>${a.bf}</td><td>${a.pc}</td><td>${a.h}</td><td>${a.r}</td><td>${a.er}</td><td>${a.o?(a.er*21/a.o).toFixed(2):'-'}</td><td>${a.bb}</td><td>${a.hp}</td><td>${a.k}</td><td>${a.wp}</td></tr>`}).join('')}</tbody></table></div>`}).join('');
 const FF=FT();$('pteam').textContent='Pitcher — '+FF.name;$('pname').textContent=pNow(FF);
 $('roster').innerHTML=roster(FF).map(n=>`<option value="${esc(n)}">`).join('');
 // pad acts on the batting team
@@ -470,6 +484,9 @@ if(t.id=='ok'){if(!P.fs.length)return;const x=P;P=null;return x.done(x.fs)}
 if(t.id=='cxl'){P=null;return draw()}
 const R=k=>BT().pas[k];
 // steal: runner +1 base (stealing home = run, no RBI); CS = caught stealing, fielders chosen like any out
+// WP / PB: one event per pitch, every runner moves up one base (fix with −1). PB runs are unearned, WP runs earned; no RBI.
+if(d.wp)return act(()=>{const F=FT(),k=d.wp;ensureP(F);if(k=='wp')(F.wp??=[]).push(F.pc);else(F.pb??=[]).push(posName(F,'2'));
+runners().sort((a,b)=>b.b-a.b).forEach(r=>{r[k]=(r[k]||0)+1;if(r.b>=3)scored(r,k=='pb');else{r.b++;if(k=='pb')r.ue=true}})});
 if(d.sb)return act(()=>{const r=R(d.sb);r.sb=(r.sb||0)+1;if(r.b>=3)scored(r);else r.b++});
 if(d.cs)return ask('Caught stealing (cth 2-6)','s',fs=>act(()=>{const r=R(d.cs);r.cs=1;r.ro='CS '+fs.join('-');r.rfx=credit(FT(),fs.join('-'));out(r)}));
 if(d.rbi)return act(()=>{const[ti,k]=d.rbi.split(':'),T=S.t[ti];T.radj??={};T.radj[k]=(T.radj[k]||0)+ +d.d});
@@ -498,6 +515,7 @@ else if(d.flex)T.flex[d.flex]=t.value;
 else if(d.bench)S.t[d.bench].bench=t.value;
 else if(t.id=='evn')S.ev.n=t.value;else if(t.id=='evv')S.ev.v=t.value;else if(t.id=='evd')S.ev.d=t.value;
 else if(t.id=='tm')S.t[0].name=t.value;else if(t.id=='op')S.t[1].name=t.value;
+else if(t.id=='wppb'){S.opt.wppb=t.checked}
 else if(t.id=='top'){S.top=t.checked;if(!S.t.some(x=>x.pas.length))S.cur.side=topSide()}
 else return;
 save();draw()});
@@ -530,6 +548,25 @@ let y=80;tables().forEach(([l,t])=>{if(y>500){doc.addPage();y=44}doc.setFontSize
 doc.autoTable({html:t,startY:y+16,margin:{left:40,right:40},styles:{fontSize:9,cellPadding:3},headStyles:{fillColor:[23,63,42]},useCss:false});y=doc.lastAutoTable.finalY+20});
 for(let i=1,n=doc.getNumberOfPages();i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120);doc.text('© 2026 efestechnology · Softball Scorebook',40,doc.internal.pageSize.getHeight()-20);doc.text(i+' / '+n,doc.internal.pageSize.getWidth()-40,doc.internal.pageSize.getHeight()-20,{align:'right'})}
 await saveFile(fname('pdf'),doc.output('blob'))}catch(e){xm(e.message)}}
+// licence: ECDSA P-256 signed code "payload.signature" (base64url). Only the private key (kept offline by the owner) can make one.
+// shortcut: a client-side check; anyone editing the source can bypass it. Upgrade to a server check if that matters.
+const PUB={kty:'EC',crv:'P-256',x:'PK7h1vwQUnhGsNBHVF6AF_RP9f5RBTDCywRsw3dwmKw',y:'gCBniGLxcVNxMu7KmcGC2JurNXygZ621JUxKlvTDi4c'};
+const LK='scorebook-licence';
+const b64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+async function checkKey(code){try{const[p,s]=String(code).trim().replace(/\s+/g,'').split('.');if(!p||!s)return null;
+const key=await crypto.subtle.importKey('jwk',PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,b64u(s),new TextEncoder().encode(p)))return null;
+const d=JSON.parse(new TextDecoder().decode(b64u(p)));return d.x&&Date.now()>d.x?{...d,expired:true}:d}catch(e){return null}}
+const showLic=d=>{$('lic').textContent=d?`· Dilesenkan kepada ${d.n}${d.x?' hingga '+new Date(d.x).toLocaleDateString('ms-MY'):''}`:''};
+async function gate(){if(window.claude)return; // owner's private copy inside Claude needs no code
+let saved='';try{saved=localStorage.getItem(LK)||''}catch(e){}
+const d=saved&&await checkKey(saved);if(d&&!d.expired){showLic(d);return}
+$('lock').hidden=false;if(d?.expired)$('lkmsg').textContent='Lesen dah tamat tempoh. Hubungi efestechnology untuk kod baru.'}
+$('lkok').addEventListener('click',async()=>{const d=await checkKey($('lk').value);
+if(!d)return $('lkmsg').textContent='Kod tak sah. Semak semula atau hubungi efestechnology.';
+if(d.expired)return $('lkmsg').textContent='Kod ni dah tamat tempoh.';
+try{localStorage.setItem(LK,$('lk').value.trim())}catch(e){}$('lock').hidden=true;showLic(d)});
+gate();
 // installable web app: service worker only on a real https site, never inside Claude
 if('serviceWorker' in navigator&&location.protocol=='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
