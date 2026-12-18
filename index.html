@@ -58,6 +58,8 @@ input,textarea{font:16px Barlow;padding:8px;border:1px solid var(--line);border-
 .pick{background:light-dark(#fff4ec,#2c1c12);border:2px solid var(--clay);border-radius:10px;padding:10px;margin-top:10px}
 .runner{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px dashed var(--line)}
 .runner b{flex:1 1 120px}
+.runner.need{outline:3px solid #b3261e;outline-offset:2px;border-radius:8px;background:#fdecea;padding:6px 8px;margin:6px 0}
+.runner.need small{display:block;color:#b3261e;font-weight:600;font-size:13px}
 table.g{border-collapse:collapse;width:100%;background:var(--panel)}
 .g th,.g td{border:1px solid var(--line);padding:2px;vertical-align:top;font-size:13px}
 .g th{background:var(--grass);color:#fff;font:600 15px "Barlow Condensed";padding:6px}
@@ -187,7 +189,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 
 <div class="lbl">Runner atas base</div>
 <div id="run"><p class="note">Tiada runner.</p></div>
-<p class="note">Auto: hit = runner maju sama banyak base dengan batter. BB, HPB, error = hanya runner yang dipaksa (forced). FC dan out = gerak sendiri.</p>
+<p class="note">Runner tak bergerak sendiri. Lepas setiap play, runner yang ada di base dapat <b style="color:#b3261e">frame merah</b>: tekan +1 base, Run, SB, CS, Out atau <b>Kekal</b> (tak bergerak). Home run = semua runner terus dapat run.</p>
 
 <div class="row" style="margin-top:14px">
 <button class="b" id="undo">↶ Undo</button>
@@ -383,15 +385,16 @@ const credit=(F,s)=>cred(s).map(([p,t])=>[posName(F,p),t,p]);
 // RBI: runs driven in by the batter's play; none when the batter reached on an error or a wild pitch
 const noRbi=s=>isErr(s)||s=='KWP';
 const rbi=p=>p.rbi=(p.rbi||0)+1;
-const advance=(sym,on,p)=>{const rs=runners(),run=(r,ue)=>{scored(r,ue);if(!noRbi(sym))rbi(p)};
-if(/^(−|=|≡|HR)/.test(sym))return rs.forEach(r=>r.b+on>=4?run(r):r.b+=on);
-if(on!=1||/^FC/.test(sym))return;const occ=new Set(rs.map(r=>r.b));let f=0;while(occ.has(f+1))f++;
-rs.filter(r=>r.b<=f).forEach(r=>r.b>=3?run(r,isErr(sym)):r.b++)};
+// runners are moved by the scorer, not automatically: after a batter's play every runner on base is flagged
+// until the scorer moves, scores, outs or keeps them. Only a home run scores everyone (no choice there).
+// A strikeout where the batter is out flags nobody.
+const advance=(sym,on,p)=>{const rs=runners();if(on>=4)return rs.forEach(r=>{scored(r);rbi(p)});
+if(on||!/^K/.test(sym))rs.forEach(r=>r.need=1)};
 // a run the scorer adds by hand goes to the last batter's play, if the next batter has not had a pitch yet
 // (after a steal, wild pitch or mid-count play there is no RBI)
 const creditLast=()=>{const L=S.last;if(L&&L.inn==S.cur.inn&&L.side==S.cur.side&&!cur()?.pit.length){const p=BT().pas[L.i];if(p&&!noRbi(p.r))rbi(p)}};
 const handRun=(r,e)=>{scored(r,e);if(!e)creditLast()};
-const result=(sym,on)=>{const p=curNew(),T=BT();if(on)advance(sym,on,p);p.r=sym;p.fx=credit(FT(),sym);p.done=true;S.last={side:S.cur.side,inn:S.cur.inn,i:T.pas.indexOf(p)};T.bat=(T.bat+1)%9;if(on){p.b=on;if(isErr(sym)){p.ue=true;p.qe=tick()}if(on>=4){scored(p);rbi(p)}}else out(p)};
+const result=(sym,on)=>{const p=curNew(),T=BT();advance(sym,on,p);p.r=sym;p.fx=credit(FT(),sym);p.done=true;S.last={side:S.cur.side,inn:S.cur.inn,i:T.pas.indexOf(p)};T.bat=(T.bat+1)%9;if(on){p.b=on;if(isErr(sym)){p.ue=true;p.qe=tick()}if(on>=4){scored(p);rbi(p)}}else out(p)};
 
 const pitch=t=>act(()=>{const p=curNew(),[b,s]=count(p);
 if(t=='B'&&b==3)return result('BB',1); // 4th ball not shown in count
@@ -482,7 +485,7 @@ $('bteam').textContent='At bat — '+B.name;
 $('bat').textContent=`${B.bat+1}. ${name(B,B.bat)}`+(p&&p.pit.length?'  ·  '+pitchTxt(p):'');
 $('pick').innerHTML=P?`<div class="pick"><b>${esc(P.label)}</b> — ${P.mode==1?'pilih fielder':'tekan fielder ikut urutan, kemudian Siap'}${P.fs.length?': <b>'+esc(P.mode=='e'?fseq(P.fs,'e'):P.fs.join('-'))+'</b>':''}<div class="row" style="margin-top:8px">${POS.slice(1).map((x,i)=>`<button class="b" data-f="${i+1}">${i+1}<small style="margin-inline-start:4px;opacity:.7">${x}</small></button>`).join('')}${P.mode!=1?'<button class="b k" id="ok">Siap</button>':''}<button class="b" id="cxl">Batal</button></div></div>`:'';
 const rs=runners();
-$('run').innerHTML=rs.length?rs.map(r=>{const k=B.pas.indexOf(r);return`<div class="runner"><b>${esc(name(B,r.bat))} @ ${['','1st','2nd','3rd'][r.b]}</b>${r.b>1&&!rs.some(x=>x.b==r.b-1)?`<button class="b" data-back="${k}" aria-label="Undur satu base">−1</button>`:''}<button class="b on" data-adv="${k}">+1 base</button><button class="b" data-adv="${k}" data-e="1">+1 error/PB</button><button class="b on" data-home="${k}">Run</button><button class="b" data-home="${k}" data-e="1">Run (error/PB)</button><button class="b on" data-sb="${k}">SB (curi base)</button><button class="b out" data-cs="${k}">CS…</button><button class="b out" data-rout="${k}">Out…</button></div>`}).join(''):'<p class="note">Tiada runner. Runner bergerak sendiri bila hit/walk; betulkan guna −1 / +1 kalau perlu.</p>';
+$('run').innerHTML=rs.length?rs.map(r=>{const k=B.pas.indexOf(r),clash=rs.some(x=>x!==r&&x.b==r.b);return`<div class="runner${r.need?' need':''}"><b>${esc(name(B,r.bat))} @ ${['','1st','2nd','3rd'][r.b]}${r.need?`<small>Perlu tindakan: maju, kekal, curi base atau out${clash?' (base ni dah ada runner lain)':''}</small>`:''}</b>${r.need?`<button class="b" data-stay="${k}">Kekal</button>`:''}${r.b>1&&!rs.some(x=>x.b==r.b-1)?`<button class="b" data-back="${k}" aria-label="Undur satu base">−1</button>`:''}<button class="b on" data-adv="${k}">+1 base</button><button class="b" data-adv="${k}" data-e="1">+1 error/PB</button><button class="b on" data-home="${k}">Run</button><button class="b" data-home="${k}" data-e="1">Run (error/PB)</button><button class="b on" data-sb="${k}">SB (curi base)</button><button class="b out" data-cs="${k}">CS…</button><button class="b out" data-rout="${k}">Out…</button></div>`}).join(''):'<p class="note">Tiada runner. Lepas setiap play, runner yang belum digerakkan ada frame merah.</p>';
 // lineup form (not while typing in it)
 if(!$('lineup').contains(document.activeElement)){
 $('tm').value=A.name;$('op').value=O.name;$('top').checked=S.top;
@@ -499,7 +502,7 @@ if(d.g)return choose(G[d.g][d.i]);
 if(d.f){P.fs.push(d.f);if(P.mode==1){const x=P;P=null;x.done(x.fs)}else draw();return}
 if(t.id=='ok'){if(!P.fs.length)return;const x=P;P=null;return x.done(x.fs)}
 if(t.id=='cxl'){P=null;return draw()}
-const R=k=>BT().pas[k];
+const R=k=>{const r=BT().pas[k];if(r)r.need=0;return r}; // any action on a runner clears its red flag
 // steal: runner +1 base (stealing home = run, no RBI); CS = caught stealing, fielders chosen like any out
 // WP / PB: one event per pitch, every runner moves up one base (fix with −1). PB runs are unearned, WP runs earned; no RBI.
 if(d.wp)return act(()=>{const F=FT(),k=d.wp;ensureP(F);if(k=='wp')(F.wp??=[]).push(F.pc);else(F.pb??=[]).push(posName(F,'2'));
@@ -510,6 +513,7 @@ if(d.rbi)return act(()=>{const[ti,k]=d.rbi.split(':'),T=S.t[ti];T.radj??={};T.ra
 if(d.back)return act(()=>{const r=R(d.back);if(r.b>1&&!runners().some(x=>x.b==r.b-1))r.b--});
 if(d.adv)return act(()=>{const r=R(d.adv);if(r.b>=3)handRun(r,d.e);else{r.b++;if(d.e)r.ue=true}});
 if(d.home)return act(()=>handRun(R(d.home),d.e));
+if(d.stay)return act(()=>R(d.stay));
 if(d.rout)return ask('Runner out (cth caught stealing 2-6)','s',fs=>act(()=>{const r=R(d.rout);r.ro=fs.join('-');r.rfx=credit(FT(),r.ro);out(r)}));
 if(d.sub)return act(()=>S.t[d.ti].slots[d.sub].push({n:'',u:'',pos:'',w:half(S.cur.side)+S.cur.inn}));
 if(t.id=='chp'){$('chpbox').hidden=false;$('pin').value='';return $('pin').focus()}
