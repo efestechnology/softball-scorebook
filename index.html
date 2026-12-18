@@ -160,6 +160,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 </div>
 <div class="lbl" id="bteam">At bat</div>
 <h2 id="bat"></h2>
+<div class="row" style="margin:-4px 0 8px"><label for="jump" class="note" style="margin:0">Tukar batter (terlepas rekod):</label><select id="jump" style="font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;flex:1 1 160px"></select></div>
 <div class="lbl" id="pteam">Pitcher</div>
 <div class="row"><b id="pname" style="flex:1 1 140px"></b><button class="b" id="chp">Tukar pitcher</button></div>
 <div class="pick" id="chpbox" hidden>
@@ -483,6 +484,7 @@ $('qc').textContent=`${half(S.cur.side)}${S.cur.inn} · ${b}-${s} · ${S.cur.out
 $('outs').innerHTML=[0,1].map(i=>`<i class="${i<S.cur.outs?'x':''}"></i>`).join('');
 $('bteam').textContent='At bat — '+B.name;
 $('bat').textContent=`${B.bat+1}. ${name(B,B.bat)}`+(p&&p.pit.length?'  ·  '+pitchTxt(p):'');
+if(document.activeElement!==$('jump')){$('jump').innerHTML=B.slots.map((s,i)=>`<option value="${i}"${i==B.bat?' selected':''}>${i+1}. ${esc(name(B,i))}</option>`).join('');$('jump').disabled=!!(p&&p.pit.length)}
 $('pick').innerHTML=P?`<div class="pick"><b>${esc(P.label)}</b> — ${P.mode==1?'pilih fielder':'tekan fielder ikut urutan, kemudian Siap'}${P.fs.length?': <b>'+esc(P.mode=='e'?fseq(P.fs,'e'):P.fs.join('-'))+'</b>':''}<div class="row" style="margin-top:8px">${POS.slice(1).map((x,i)=>`<button class="b" data-f="${i+1}">${i+1}<small style="margin-inline-start:4px;opacity:.7">${x}</small></button>`).join('')}${P.mode!=1?'<button class="b k" id="ok">Siap</button>':''}<button class="b" id="cxl">Batal</button></div></div>`:'';
 const rs=runners();
 $('run').innerHTML=rs.length?rs.map(r=>{const k=B.pas.indexOf(r),clash=rs.some(x=>x!==r&&x.b==r.b);return`<div class="runner${r.need?' need':''}"><b>${esc(name(B,r.bat))} @ ${['','1st','2nd','3rd'][r.b]}${r.need?`<small>Perlu tindakan: maju, kekal, curi base atau out${clash?' (base ni dah ada runner lain)':''}</small>`:''}</b>${r.need?`<button class="b" data-stay="${k}">Kekal</button>`:''}${r.b>1&&!rs.some(x=>x.b==r.b-1)?`<button class="b" data-back="${k}" aria-label="Undur satu base">−1</button>`:''}<button class="b on" data-adv="${k}">+1 base</button><button class="b" data-adv="${k}" data-e="1">+1 error/PB</button><button class="b on" data-home="${k}">Run</button><button class="b" data-home="${k}" data-e="1">Run (error/PB)</button><button class="b on" data-sb="${k}">SB (curi base)</button><button class="b out" data-cs="${k}">CS…</button><button class="b out" data-rout="${k}">Out…</button></div>`}).join(''):'<p class="note">Tiada runner. Lepas setiap play, runner yang belum digerakkan ada frame merah.</p>';
@@ -689,6 +691,8 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('button')&&glOf(
 // desktop: hover shows the same text; tables are redrawn, so mark headers lazily
 document.addEventListener('mouseover',e=>{const x=e.target.closest('th,button');if(x&&!x.title&&glOf(x))x.title=glOf(x)});
 const markTh=()=>document.querySelectorAll('th:not([data-gl])').forEach(t=>{if(glOf(t))t.dataset.gl=''});markTh();new MutationObserver(markTh).observe(document.body,{childList:true,subtree:true});
+// jump to another batter when plays were missed; only between batters (no pitch yet), the skipped batters get no PA
+$('jump').addEventListener('change',e=>{const v=+e.target.value;act(()=>{const T=BT();T.pas=T.pas.filter(q=>q.done||q.pit.length);T.bat=v;S.last=null});e.target.blur()});
 // installable web app: service worker only on a real https site, never inside Claude
 if('serviceWorker' in navigator&&location.protocol=='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
