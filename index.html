@@ -58,6 +58,8 @@ input,textarea{font:16px Barlow;padding:8px;border:1px solid var(--line);border-
 .pick{background:light-dark(#fff4ec,#2c1c12);border:2px solid var(--clay);border-radius:10px;padding:10px;margin-top:10px}
 .runner{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px dashed var(--line)}
 .runner b{flex:1 1 120px}
+.fix{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}.fix .row{margin-top:6px}.fix select{font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px}
+.helpbar{background:#fff4d6;border:1px solid #c9a227;border-radius:8px;padding:8px 10px;font-size:14px;margin:0 0 8px}#helpB[aria-pressed=true]{background:#c9a227;color:#14201a;border-color:#c9a227}
 .runner.need{outline:3px solid #b3261e;outline-offset:2px;border-radius:8px;background:#fdecea;padding:6px 8px;margin:6px 0}
 .runner.need small{display:block;color:#b3261e;font-weight:600;font-size:13px}
 table.g{border-collapse:collapse;width:100%;background:var(--panel)}
@@ -153,6 +155,8 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 </div>
 
 <div class="card" id="pad">
+<div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="b" id="helpB" aria-pressed="false">ⓘ Maksud butang</button></div>
+<p class="helpbar" id="helpbar" hidden>Mod maksud: tekan mana-mana butang untuk baca maksudnya. Tiada apa direkod. Tekan <b>ⓘ Maksud butang</b> lagi untuk keluar.</p>
 <div class="sit">
 <div><div class="lbl" style="margin:0">Inning</div><div class="cnt" id="inn"></div></div>
 <div><div class="lbl" style="margin:0">Count</div><div class="cnt" id="cnt"></div></div>
@@ -190,6 +194,9 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 
 <div class="lbl">Runner atas base</div>
 <div id="run"><p class="note">Tiada runner.</p></div>
+<div class="fix"><div class="lbl" style="margin:0">Betulkan keadaan (bila terlepas rekod)</div>
+<div class="row"><select id="mrB" aria-label="Pemain untuk diletak di base"></select><select id="mrBase" aria-label="Base"><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option></select><button class="b" id="mrGo">Letak runner</button></div>
+<div class="row"><span>Out: <b id="outN">0</b></span><button class="b" id="outM" aria-label="Kurang satu out">−1 out</button><button class="b out" id="outP" aria-label="Tambah satu out">+1 out</button></div></div>
 <p class="note">Runner tak bergerak sendiri. Lepas setiap play, runner yang ada di base dapat <b style="color:#b3261e">frame merah</b>: tekan +1 base, Run, SB, CS, Out atau <b>Kekal</b> (tak bergerak). Home run = semua runner terus dapat run.</p>
 
 <div class="row" style="margin-top:14px">
@@ -441,7 +448,7 @@ h+=`<tr><td class="nm">${s.map((q,j)=>{const t=`${j?'↳ ':b+1+'. '}${esc(q.n||(
 return `<div class="${j?'sb2':''}${on?'':' was'}">${on?`<b>${t}</b>`:t}<small>${esc(q.pos?'POS '+q.pos:'')} ${esc(q.u?'#'+q.u:'')}${j&&q.w?' · masuk '+esc(q.w):''}</small></div>`}).join('')}</td>`;
 for(let i=1;i<=S.inns;i++){const ps=T.pas.filter(q=>q.inn==i&&q.bat==b);
 const now=vi==S.cur.side&&S.cur.inn==i&&T.bat==b,end=lastOut[i]!==undefined&&(lastOut[i]+1)%9==b&&!ps.length;
-h+=`<td class="c${now?' now':''}${end?' end':''}">`+ps.map(q=>`<span class="pa"><span class="pc">${esc(pitchTxt(q))}</span>${diamond(q)}<span class="rs">${esc(q.r)}${q.ro?' / '+esc(q.ro):''}${q.sb?' SB'+(q.sb>1?'×'+q.sb:''):''}${q.wp?' WP'+(q.wp>1?'×'+q.wp:''):''}${q.pb?' PB'+(q.pb>1?'×'+q.pb:''):''}</span></span>`).join('')+'</td>'}
+h+=`<td class="c${now?' now':''}${end?' end':''}">`+ps.map(q=>`<span class="pa"><span class="pc">${esc(pitchTxt(q))}</span>${diamond(q)}<span class="rs">${q.man?'(manual)':esc(q.r)}${q.ro?' / '+esc(q.ro):''}${q.sb?' SB'+(q.sb>1?'×'+q.sb:''):''}${q.wp?' WP'+(q.wp>1?'×'+q.wp:''):''}${q.pb?' PB'+(q.pb>1?'×'+q.pb:''):''}</span></span>`).join('')+'</td>'}
 h+='</tr>'});
 $('grid').innerHTML=h+'</tbody>';
 // scoreboard, top team first
@@ -451,7 +458,7 @@ $('sb').innerHTML=`<thead><tr><th>Team</th>${Array.from({length:S.inns},(_,i)=>`
 const [ct,co]=tot;
 $('res').textContent=ct==co?`Seri ${ct} - ${co}`:ct>co?`Won by ${A.name} ${ct} - ${co}`:`Won by ${O.name} ${co} - ${ct}`;
 // batting stats per player (subs kept apart via p.pl; old saves without pl count for the starter)
-$('stats').innerHTML=S.t.map((T,ti)=>{const z=()=>({pa:0,ab:0,h:0,r:0,rbi:0,k:0,fb:0,sb:0,cs:0}),add=(a,p)=>{if(!p.done)return;a.pa++;const fb=p.r=='BB'||p.r=='HPB';a.fb+=fb;a.ab+=!fb;a.h+=/^(−|=|≡|HR)/.test(p.r);a.k+=p.r.startsWith('K');a.r+=p.run;a.rbi+=p.rbi||0;a.sb+=p.sb||0;a.cs+=p.cs||0},tt=z(),adj=T.radj||{};
+$('stats').innerHTML=S.t.map((T,ti)=>{const z=()=>({pa:0,ab:0,h:0,r:0,rbi:0,k:0,fb:0,sb:0,cs:0}),add=(a,p)=>{if(!p.done)return;if(p.man){a.r+=p.run;a.sb+=p.sb||0;a.cs+=p.cs||0;return}a.pa++;const fb=p.r=='BB'||p.r=='HPB';a.fb+=fb;a.ab+=!fb;a.h+=/^(−|=|≡|HR)/.test(p.r);a.k+=p.r.startsWith('K');a.r+=p.run;a.rbi+=p.rbi||0;a.sb+=p.sb||0;a.cs+=p.cs||0},tt=z(),adj=T.radj||{};
 const rows=T.slots.flatMap((s,b)=>s.map((q,j)=>{const a=z();T.pas.forEach(p=>{if(p.bat==b&&(p.pl||0)==j){add(a,p);add(tt,p)}});const x=adj[b+'-'+j]||0;a.rbi+=x;tt.rbi+=x;return[`${b+1}. ${q.n||(j?'Sub':'Batter '+(b+1))}${j?' (sub)':''}`,a,j,b+'-'+j]})).filter(([n,a,j])=>a.pa||!j);
 const tr=(n,a,c='',key)=>`<tr${c}><td>${esc(n)}</td><td>${a.pa}</td><td>${a.ab}</td><td>${a.h}</td><td>${a.r}</td><td>${key?`<span class="rb"><button class="mini" data-rbi="${ti}:${key}" data-d="-1" aria-label="Kurang RBI ${esc(n)}"${a.rbi?'':' disabled'}>−</button><span class="v">${a.rbi}</span><button class="mini" data-rbi="${ti}:${key}" data-d="1" aria-label="Tambah RBI ${esc(n)}">+</button></span>`:a.rbi}</td><td>${a.sb}</td><td>${a.cs}</td><td>${a.k}</td><td>${a.fb}</td><td>${a.ab?(a.h/a.ab).toFixed(3).replace(/^0/,''):'-'}</td></tr>`;
 return `<div class="lbl"><b>${esc(T.name)}</b></div><div class="scroll"><table class="g st"><thead><tr><th>Pemain</th><th>PA</th><th>AB</th><th>H</th><th>R</th><th>RBI</th><th>SB</th><th>CS</th><th>K</th><th>Free base</th><th>AVG</th></tr></thead><tbody>${rows.map(([n,a,j,k])=>tr(n,a,'',k)).join('')}${tr('Jumlah',tt,' class="tl"')}</tbody></table></div>`}).join('');
@@ -471,7 +478,7 @@ return `<div class="lbl"><b>${esc(F.name)}</b></div><div class="scroll"><table c
 // pitching stats: F's pitchers vs the other team's at-bats (old saves without pi/opi go to the starter)
 $('pstats').innerHTML=[0,1].map(fi=>{const F=S.t[fi],O=S.t[1-fi],pp=F.pp?.length?F.pp:[{n:autoN(F),w:'Start'}];
 const st=pp.map((q,i)=>({o:0,bf:0,pc:0,h:0,r:0,er:0,bb:0,hp:0,k:0,wp:(F.wp||[]).filter(x=>x==i).length})),ER=earned(O);
-O.pas.forEach(p=>{const a=st[p.pi||0];if(!a)return;a.pc+=p.pit.length+(p.done?1:0);if(p.o&&st[p.opi??p.pi??0])st[p.opi??p.pi??0].o++;if(!p.done)return;
+O.pas.forEach(p=>{const a=st[p.pi||0];if(!a)return;a.pc+=p.pit.length+(p.done&&!p.man?1:0);if(p.o&&st[p.opi??p.pi??0])st[p.opi??p.pi??0].o++;if(!p.done||p.man)return;
 a.bf++;a.h+=/^(−|=|≡|HR)/.test(p.r);a.r+=p.run;a.er+=ER.has(p);a.bb+=p.r=='BB';a.hp+=p.r=='HPB';a.k+=p.r.startsWith('K')});
 return `<div class="lbl"><b>${esc(F.name)}</b></div><div class="scroll"><table class="g st"><thead><tr><th>Pitcher</th><th>Masuk</th><th>IP</th><th>BF</th><th>Pitch</th><th>H</th><th>R</th><th>ER</th><th>ERA</th><th>BB</th><th>HPB</th><th>K</th><th>WP</th></tr></thead><tbody>${pp.map((q,i)=>{const a=st[i];return`<tr${F.pp?.length&&i==F.pc?' class="tl"':''}><td>${esc(q.n)}</td><td>${esc(q.w)}</td><td>${Math.floor(a.o/3)}.${a.o%3}</td><td>${a.bf}</td><td>${a.pc}</td><td>${a.h}</td><td>${a.r}</td><td>${a.er}</td><td>${a.o?(a.er*21/a.o).toFixed(2):'-'}</td><td>${a.bb}</td><td>${a.hp}</td><td>${a.k}</td><td>${a.wp}</td></tr>`}).join('')}</tbody></table></div>`}).join('');
 const FF=FT();$('pteam').textContent='Pitcher — '+FF.name;$('pname').textContent=pNow(FF);
@@ -484,6 +491,8 @@ $('qc').textContent=`${half(S.cur.side)}${S.cur.inn} · ${b}-${s} · ${S.cur.out
 $('outs').innerHTML=[0,1].map(i=>`<i class="${i<S.cur.outs?'x':''}"></i>`).join('');
 $('bteam').textContent='At bat — '+B.name;
 $('bat').textContent=`${B.bat+1}. ${name(B,B.bat)}`+(p&&p.pit.length?'  ·  '+pitchTxt(p):'');
+$('outN').textContent=S.cur.outs;$('outM').disabled=!S.cur.outs;
+if(document.activeElement!==$('mrB')){const keep=$('mrB').value;$('mrB').innerHTML=B.slots.map((s,i)=>`<option value="${i}">${i+1}. ${esc(name(B,i))}</option>`).join('');$('mrB').value=keep||String((B.bat+8)%9)}
 if(document.activeElement!==$('jump')){$('jump').innerHTML=B.slots.map((s,i)=>`<option value="${i}"${i==B.bat?' selected':''}>${i+1}. ${esc(name(B,i))}</option>`).join('');$('jump').disabled=!!(p&&p.pit.length)}
 $('pick').innerHTML=P?`<div class="pick"><b>${esc(P.label)}</b> — ${P.mode==1?'pilih fielder':'tekan fielder ikut urutan, kemudian Siap'}${P.fs.length?': <b>'+esc(P.mode=='e'?fseq(P.fs,'e'):P.fs.join('-'))+'</b>':''}<div class="row" style="margin-top:8px">${POS.slice(1).map((x,i)=>`<button class="b" data-f="${i+1}">${i+1}<small style="margin-inline-start:4px;opacity:.7">${x}</small></button>`).join('')}${P.mode!=1?'<button class="b k" id="ok">Siap</button>':''}<button class="b" id="cxl">Batal</button></div></div>`:'';
 const rs=runners();
@@ -670,7 +679,14 @@ const GL={
 'Run':'Runner sampai home — run dikira.',
 'Run (error/PB)':'Runner sampai home sebab error atau passed ball — run tak earned.',
 'Out…':'Runner kena out. Pilih fielder yang terlibat.',
-'−1':'Undur runner 1 base (betulkan kesilapan).'
+'−1':'Undur runner 1 base (betulkan kesilapan).',
+'Kekal':'Runner tak bergerak dalam play ni. Buang frame merah.',
+'Letak runner':'Letak pemain di base yang dipilih, bila play sebelum ni terlepas direkod. Tak dikira sebagai PA.',
+'+1 out':'Tambah satu out (bila out terlepas direkod). Out ke-3 tamatkan inning.',
+'−1 out':'Kurangkan satu out (betulkan kesilapan).',
+'↶ Undo':'Batal tindakan terakhir.',
+'Tamat inning':'Tamatkan separuh inning sekarang dan tukar pasukan bat.',
+'Tukar pitcher':'Rekod pitcher baru masuk. Stats pitcher lama disimpan.'
 };
 const glOf=e=>GL[e.textContent.trim()];
 $('gloss').innerHTML=Object.entries(GL).filter(([k])=>k!=="Fielder's choice FC*"&&k!=='SB (curi base)'&&k!=='CS…').map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
@@ -683,7 +699,10 @@ let lp,lpFired=false;
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');clearTimeout(lp);if(!b||!glOf(b))return;
 lp=setTimeout(()=>{lpFired=true;showTip(b,glOf(b))},450)},true);
 ['pointerup','pointercancel','scroll'].forEach(t=>document.addEventListener(t,()=>clearTimeout(lp),true));
-document.addEventListener('click',e=>{
+// help mode: every tap on a scoring button explains it instead of recording
+let HELP=false;$('helpB').addEventListener('click',e=>{HELP=!HELP;e.currentTarget.setAttribute('aria-pressed',HELP);$('helpbar').hidden=!HELP;tipEl.hidden=true});
+document.addEventListener('click',e=>{const hb=HELP&&e.target.closest('#pad button:not(#helpB),#qb button');
+if(hb){e.preventDefault();e.stopPropagation();showTip(hb,glOf(hb)||'Butang biasa — tiada singkatan.');return}
 if(lpFired){lpFired=false;e.preventDefault();e.stopPropagation();return} // long-press only explains, never records
 const th=e.target.closest('th');if(th&&glOf(th)){showTip(th,glOf(th));e.stopPropagation();return}
 tipEl.hidden=true},true);
@@ -692,6 +711,12 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('button')&&glOf(
 document.addEventListener('mouseover',e=>{const x=e.target.closest('th,button');if(x&&!x.title&&glOf(x))x.title=glOf(x)});
 const markTh=()=>document.querySelectorAll('th:not([data-gl])').forEach(t=>{if(glOf(t))t.dataset.gl=''});markTh();new MutationObserver(markTh).observe(document.body,{childList:true,subtree:true});
 // jump to another batter when plays were missed; only between batters (no pitch yet), the skipped batters get no PA
+// fix the game state by hand after missed plays: place a runner, or change the out count
+$('mrGo').addEventListener('click',()=>{const b=+$('mrB').value,base=+$('mrBase').value;
+if(runners().some(r=>r.b==base))return alert('Base tu dah ada runner. Gerakkan atau keluarkan runner tu dulu.');
+act(()=>{const T=BT();T.pas.push({inn:S.cur.inn,bat:b,pl:T.slots[b].length-1,pi:ensureP(FT()),pit:[],r:'',fx:[],b:base,run:false,o:0,ro:'',done:true,man:true})})});
+$('outP').addEventListener('click',()=>act(()=>{if(++S.cur.outs>=3)endInn()}));
+$('outM').addEventListener('click',()=>act(()=>{if(S.cur.outs>0)S.cur.outs--}));
 $('jump').addEventListener('change',e=>{const v=+e.target.value;act(()=>{const T=BT();T.pas=T.pas.filter(q=>q.done||q.pit.length);T.bat=v;S.last=null});e.target.blur()});
 // installable web app: service worker only on a real https site, never inside Claude
 if('serviceWorker' in navigator&&location.protocol=='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
