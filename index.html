@@ -21,7 +21,9 @@ h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margi
 header{background:var(--grass);color:var(--chalk);padding:4px 16px 0}
 .live{position:sticky;top:0;z-index:40;background:#0d2619;color:#fff;padding:6px 16px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .lv{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center;justify-content:space-between}
-#lvScore{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:24px;letter-spacing:.3px}#lvClock{font-variant-numeric:tabular-nums;font-size:18px}#lvSit{font-size:16px;color:#f3c98b}
+#lvScore{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:24px;letter-spacing:.3px}#lvClock{font-variant-numeric:tabular-nums;font-size:18px}#lvSit{font-size:16px;color:#f3c98b}.lvc{display:inline-flex;gap:8px;align-items:center}
+#lvPause{min-height:32px;padding:2px 10px;font-size:14px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff}
+.live.paused{background:#7a4b00}.live.paused #lvPause{background:#c9a227;color:#14201a;border-color:#c9a227}
 .chip{background:#c9a227;color:#14201a;border-radius:999px;padding:1px 10px;font-size:14px}
 .wrap{max-width:1240px;margin:0 auto}
 header h1{font-size:clamp(32px,6vw,48px)}
@@ -114,7 +116,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 </style>
 </head>
 <body>
-<div id="live" class="live" role="status" aria-live="off"><div class="wrap lv"><span id="lvCat" class="chip" hidden></span><span id="lvClock">⏱ Belum mula</span><span id="lvScore"></span><span id="lvSit"></span></div></div>
+<div id="live" class="live" role="status" aria-live="off"><div class="wrap lv"><span id="lvCat" class="chip" hidden></span><span class="lvc"><span id="lvClock">⏱ Belum mula</span><button class="b" id="lvPause" hidden aria-label="Hentikan masa">⏸ Henti</button></span><span id="lvScore"></span><span id="lvSit"></span></div></div>
 <header><div class="wrap">
 <div class="ev" id="evbox">
 <label>Kejohanan<input id="evn" placeholder="Nama kejohanan" autocomplete="off"></label>
@@ -457,7 +459,13 @@ const G={hits:HITS,ons:ONS,outsb:OUTS};
 // game clock (top bar), saved games (localStorage, newest first) and the reset for the next game
 const filled=T=>T.slots.filter(s=>lab(s[0])).length;
 const hms=ms=>{const s=Math.max(0,Math.floor(ms/1e3));return`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};
-const clk=()=>{const c=S?.clock;$('lvClock').textContent=c?.start?`⏱ ${hms((c.end||Date.now())-c.start)}${c.end?' · tamat':''}`:'⏱ Belum mula'};setInterval(clk,1000);
+// stoppages (rain, lightning): c.stops=[{a,b}], an open stop has no b; game time leaves them out
+const stopMs=(c,to)=>(c.stops||[]).reduce((s,x)=>s+((x.b??to)-x.a),0);
+const playMs=c=>{const to=c.end||Date.now();return to-c.start-stopMs(c,to)};
+const isPaused=c=>!!c?.stops?.length&&c.stops.at(-1).b==null&&!c.end;
+const clk=()=>{const c=S?.clock,p=isPaused(c);$('live').classList.toggle('paused',p);
+$('lvClock').textContent=c?.start?`${p?'⏸':'⏱'} ${hms(playMs(c))}${c.end?' · tamat':p?' · berhenti '+hms(Date.now()-c.stops.at(-1).a):''}`:'⏱ Belum mula';
+const btn=$('lvPause');btn.hidden=!c?.start||!!c.end;btn.textContent=p?'▶ Sambung':'⏸ Henti';btn.setAttribute('aria-label',p?'Sambung masa':'Hentikan masa')};setInterval(clk,1000);
 const GK='scorebook-games',games=()=>{try{return JSON.parse(localStorage.getItem(GK)||'[]')}catch(e){return[]}};
 const putGames=l=>{try{localStorage.setItem(GK,JSON.stringify(l));return true}catch(e){return false}};
 const saveGame=()=>{S.gid??=rid();const [A,O]=S.t,r=T=>T.pas.filter(p=>p.run).length;
@@ -622,11 +630,12 @@ if(t.id=='xls')return exportXlsx();if(t.id=='pdf')return exportPdf();
 if(t.id=='undo'){if(H.length){S=JSON.parse(H.pop());P=null;V=null;save();draw()}return}
 if(t.id=='endi')return act(endInn);
 if(t.id=='data'){$('js').value=JSON.stringify(S);$('msg').textContent='';listGames();return $('dlg').showModal()}
+if(t.id=='lvPause')return act(()=>{const c=S.clock;if(!c?.start||c.end)return;c.stops??=[];if(isPaused(c))c.stops.at(-1).b=Date.now();else c.stops.push({a:Date.now()})});
 if(t.id=='startG'){const n=Math.min(filled(S.t[0]),filled(S.t[1]));if(n<9&&!confirm(`Line-up belum lengkap (${filled(S.t[0])}/9 dan ${filled(S.t[1])}/9). Mula juga?`))return;
 act(()=>{S.clock={start:Date.now()}});return document.querySelector('[data-t=score]').click()}
 if(t.id=='saveG'){$('gmsg').textContent=saveGame()?'Disimpan dalam phone ('+new Date().toLocaleTimeString('ms-MY',{hour:'numeric',minute:'2-digit'})+').':'Tak dapat simpan: storan phone penuh. Padam game lama dalam Backup / reset.';return}
 if(t.id=='endG'){if(t.textContent!='Pasti? Tekan lagi'){t.textContent='Pasti? Tekan lagi';setTimeout(()=>t.textContent='🏁 End game',4000);return}
-t.textContent='🏁 End game';if(S.clock?.start&&!S.clock.end)S.clock.end=Date.now();const ok=saveGame(),res=$('res').textContent;
+t.textContent='🏁 End game';if(S.clock?.start&&!S.clock.end){S.clock.end=Date.now();if(isPaused(S.clock))S.clock.stops.at(-1).b=S.clock.end}const ok=saveGame(),res=$('res').textContent;
 act(()=>{S=nextGame(S);S.cur.side=topSide()});$('gmsg').textContent=(ok?'Game disimpan ('+res+'). ':'Game TAK disimpan (storan penuh). ')+'Sedia untuk game seterusnya: isi pasukan lawan dalam Line-up.';return}
 if(d.gopen){const g=games().find(x=>x.id==d.gopen);if(!g)return;if(S.t.some(x=>x.pas.length))saveGame();act(()=>S=mig(structuredClone(g.s)));$('dlg').close();return}
 if(d.gdel){const g=games().find(x=>x.id==d.gdel);if(g&&confirm(`Padam "${g.title}"? Tak boleh dikembalikan.`)){putGames(games().filter(x=>x.id!=d.gdel));listGames()}return}
@@ -669,14 +678,14 @@ row.eachCell((c,ci)=>{c.font={size:14,bold:top||(!head&&ci==1),color:top?{argb:'
 if(top)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF173F2A'}};if(/^\.\d+$/.test(r[ci-1]??''))c.numFmt='.000'})});
 for(let i=0;i<Math.max(...rows.map(r=>r.length));i++)ws.getColumn(i+1).width=Math.min(48,Math.max(9,...rows.map(r=>String(r[i]??'').length*1.25+3)));
 if(head)ws.views=[{state:'frozen',ySplit:1}]};
-sheet('Info',[['Kejohanan',S.ev.n],['Tempat',S.ev.v],['Tarikh',S.ev.d],['Kategori',S.ev.c||''],['Masa game',S.clock?.start?hms((S.clock.end||Date.now())-S.clock.start):''],['Perlawanan',S.t[0].name+' v '+S.t[1].name],['Result',$('res').textContent],[],['© 2026 efestechnology. Hak cipta terpelihara.']],false);
+sheet('Info',[['Kejohanan',S.ev.n],['Tempat',S.ev.v],['Tarikh',S.ev.d],['Kategori',S.ev.c||''],['Masa game',S.clock?.start?hms(playMs(S.clock)):''],['Masa berhenti',S.clock?.stops?.length?`${hms(stopMs(S.clock,S.clock.end||Date.now()))} (${S.clock.stops.length} kali)`:''],['Perlawanan',S.t[0].name+' v '+S.t[1].name],['Result',$('res').textContent],[],['© 2026 efestechnology. Hak cipta terpelihara.']],false);
 tables().forEach(([l,t])=>sheet(l,[...t.rows].map(r=>[...r.cells].flatMap(c=>[c.textContent.trim(),...Array(c.colSpan-1).fill('')])),true));
 const buf=await wb.xlsx.writeBuffer();
 await saveFile(fname('xlsx'),new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}catch(e){xm(e.message)}}
 async function exportPdf(){xm('Sedang sediakan PDF…');
 try{await lib(CDN+'jspdf/2.5.1/jspdf.umd.min.js',()=>window.jspdf);await lib(CDN+'jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',()=>window.jspdf?.jsPDF?.API?.autoTable);
 const doc=new jspdf.jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
-doc.setFontSize(24);doc.text(`${S.t[0].name} v ${S.t[1].name}`,40,48);doc.setFontSize(14);doc.text(`${[$('res').textContent,S.ev.c,S.ev.n,S.ev.v,S.ev.d,S.clock?.start&&'Masa '+hms((S.clock.end||Date.now())-S.clock.start)].filter(Boolean).join(' · ')}`,40,70);
+doc.setFontSize(24);doc.text(`${S.t[0].name} v ${S.t[1].name}`,40,48);doc.setFontSize(14);doc.text(`${[$('res').textContent,S.ev.c,S.ev.n,S.ev.v,S.ev.d,S.clock?.start&&'Masa '+hms(playMs(S.clock))+(S.clock.stops?.length?` (berhenti ${hms(stopMs(S.clock,S.clock.end||Date.now()))}, ${S.clock.stops.length} kali)`:'')].filter(Boolean).join(' · ')}`,40,70);
 let y=90;tables().forEach(([l,t])=>{if(y>440){doc.addPage();y=44}doc.setFontSize(16);doc.text(l,40,y+12);
 doc.autoTable({html:t,startY:y+20,margin:{left:40,right:40,bottom:40},styles:{fontSize:13,cellPadding:6,lineColor:[200,200,200],lineWidth:.5},rowPageBreak:'avoid',columnStyles:{0:{minCellWidth:120}},headStyles:{fillColor:[23,63,42],fontSize:13},useCss:false});y=doc.lastAutoTable.finalY+28});
 for(let i=1,n=doc.getNumberOfPages();i<=n;i++){doc.setPage(i);doc.setFontSize(11);doc.setTextColor(90);doc.text('© 2026 efestechnology · Softball Scorebook',40,doc.internal.pageSize.getHeight()-20);doc.text(i+' / '+n,doc.internal.pageSize.getWidth()-40,doc.internal.pageSize.getHeight()-20,{align:'right'})}
@@ -787,7 +796,9 @@ const GL={
 '−1 out':'Kurangkan satu out (betulkan kesilapan).',
 '↶ Undo':'Batal tindakan terakhir.',
 'Tamat inning':'Tamatkan separuh inning sekarang dan tukar pasukan bat.',
-'Tukar pitcher':'Rekod pitcher baru masuk. Stats pitcher lama disimpan.'
+'Tukar pitcher':'Rekod pitcher baru masuk. Stats pitcher lama disimpan.',
+'⏸ Henti':'Hentikan masa game (cth hujan lebat atau kilat). Masa berhenti tak dikira dalam masa game.',
+'▶ Sambung':'Sambung semula masa game selepas berhenti.'
 };
 const glOf=e=>GL[e.textContent.trim()];
 $('gloss').innerHTML=Object.entries(GL).filter(([k])=>k!=="Fielder's choice FC*"&&k!=='SB (curi base)'&&k!=='CS…').map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
