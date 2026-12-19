@@ -62,6 +62,7 @@ input,textarea{font:16px Barlow;padding:8px;border:1px solid var(--line);border-
 .pick{background:light-dark(#fff4ec,#2c1c12);border:2px solid var(--clay);border-radius:10px;padding:10px;margin-top:10px}
 .runner{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px dashed var(--line)}
 .runner b{flex:1 1 120px}
+.statsbox summary{cursor:pointer;font-weight:600;color:var(--mute);padding:4px 0}.statsbox[open] summary{color:var(--ink)}
 .fix{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}.fix .row{margin-top:6px}.fix select{font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px}
 .helpbar{background:#fff4d6;border:1px solid #c9a227;border-radius:8px;padding:8px 10px;font-size:14px;margin:0 0 8px}#helpB[aria-pressed=true]{background:#c9a227;color:#14201a;border-color:#c9a227}
 .runner.need{outline:3px solid #b3261e;outline-offset:2px;border-radius:8px;background:#fdecea;padding:6px 8px;margin:6px 0}
@@ -145,26 +146,29 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 <div class="row"><button class="b on" id="xls">Download Excel (.xlsx)</button><button class="b on" id="pdf">Download PDF</button></div>
 <p class="note" id="xmsg" role="status"></p>
 </div>
-<div class="card" style="margin-top:16px">
+<!-- stats are kept in the page (exports read these tables) but folded away so the scorer need not scroll -->
+<details class="card statsbox" style="margin-top:16px"><summary>Stats & rumusan (keluar dalam Download PDF / Excel) — tekan untuk semak atau edit RBI</summary>
+<div style="margin-top:16px">
 <h2>Stats batting</h2>
 <div id="stats"></div>
 <p class="note">PA = plate appearance · AB = at bat (PA tolak BB &amp; HPB) · H = hit · R = run · RBI = run yang dihasilkan oleh play batter (tak dikira kalau batter selamat atas error / wild pitch) · RBI boleh diubah dengan − / + · SB = stolen base · CS = caught stealing · WP / PB = wild pitch / passed ball (runner semua maju 1 base; rekod pitch dulu) · K = strike out (termasuk KE2, KWP, K2-E3) · Free base = BB + HPB · AVG = H ÷ AB.</p>
 </div>
-<div class="card" style="margin-top:16px">
+<div style="margin-top:16px">
 <h2>Stats pitching</h2>
 <div id="pstats"></div>
 <p class="note">IP = inning pitched (.1 = 1 out, .2 = 2 out) · BF = batter faced · Pitch = jumlah pitch · H/R/BB/HPB/K = yang pitcher tu bagi. ER = earned run: run tanpa bantuan error/passed ball, dan bukan selepas inning sepatutnya tamat (out + reach on error = 3). ERA = ER × 7 ÷ IP. Run dikira kepada pitcher yang bagi batter tu sampai base, walaupun dia dah ditukar. Out dikira kepada pitcher yang ada atas mound masa out berlaku.</p>
 </div>
-<div class="card" style="margin-top:16px">
+<div style="margin-top:16px">
 <h2>Rumusan pemain</h2>
 <div id="sum"></div>
 <p class="note">Rumusan automatik dari stats game ni. Batting: AVG .400+ kuat, .250+ sederhana. Fielding: FPCT .950+ sangat bagus, .900+ bagus, .750+ sederhana. Pitching: strike 65%+ sangat baik, 55%+ baik, 45%+ sederhana (strike = swing, called, foul dan bola dipukul; HPB dikira ball). Naik base = (hit + BB + HPB) ÷ PA, cth 50% (1/2). Balik home = run ÷ kali berada di base, cth 100% (1/1). Cadangan batting order: 1–2 paling kerap naik base, 3 pemukul terbaik keseluruhan, 4–5 pukulan paling jauh (SLG = jumlah base dari hit ÷ AB), selebihnya ikut prestasi. Sampel kecil (1–2 at bat) belum tepat — guna sebagai panduan sahaja.</p>
 </div>
-<div class="card" style="margin-top:16px">
+<div style="margin-top:16px">
 <h2>Stats fielding</h2>
 <div id="fstats"></div>
 <p class="note">PO = put out · A = assist · E = error · TC = total chance (PO + A + E) · FPCT = (PO + A) ÷ TC. K2/KC = PO catcher. 6-3 = A shortstop, PO 1st base. 4-E3 = A 2nd base, E 1st base. Fielder ikut POS dalam line-up masa play berlaku; posisi 1 = pitcher atas mound.</p>
 </div>
+</details>
 </div>
 
 <div class="card" id="pad">
