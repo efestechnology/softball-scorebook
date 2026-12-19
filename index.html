@@ -18,12 +18,16 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
 .scroll{overflow-x:auto}
-header{background:var(--grass);color:var(--chalk);padding:18px 16px 0}
+header{background:var(--grass);color:var(--chalk);padding:4px 16px 0}
+.live{position:sticky;top:0;z-index:40;background:#0d2619;color:#fff;padding:6px 16px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.lv{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center;justify-content:space-between}
+#lvScore{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:24px;letter-spacing:.3px}#lvClock{font-variant-numeric:tabular-nums;font-size:18px}#lvSit{font-size:16px;color:#f3c98b}
+.chip{background:#c9a227;color:#14201a;border-radius:999px;padding:1px 10px;font-size:14px}
 .wrap{max-width:1240px;margin:0 auto}
 header h1{font-size:clamp(32px,6vw,48px)}
 header p{margin:4px 0 12px;color:#cfe1d3}
 nav{display:flex;gap:4px}
-.ev{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.5fr) minmax(0,1fr);gap:8px;margin:10px 0 14px}
+.ev{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,1fr);gap:8px;margin:10px 0 14px}
 @media(max-width:600px){.ev{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ev label:first-child{grid-column:1/-1}}
 .ev label{font-size:13px;color:#cfe1d3}
 .ev input{margin-top:2px;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.35);color:#fff;color-scheme:dark}
@@ -31,7 +35,7 @@ nav{display:flex;gap:4px}
 nav button{background:transparent;color:#cfe1d3;border:0;border-bottom:4px solid transparent;padding:10px 14px;font:700 18px "Barlow Condensed";cursor:pointer;min-height:44px}
 nav button[aria-selected=true]{color:#fff;border-color:var(--clay)}
 main{padding:16px}
-section[hidden]{display:none}
+section[hidden],.ev[hidden]{display:none}
 button{font:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
 .b{min-height:44px;min-width:44px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600}
@@ -69,6 +73,9 @@ table.g{border-collapse:collapse;width:100%;background:var(--panel)}
 .g td.nm small{display:block;color:var(--mute);font-size:13px}
 .g td.nm .sb2{margin-top:4px;padding-top:4px;border-top:1px dashed var(--line,#ccc)}
 .g td.nm .was{color:var(--mute)}
+.nmb{all:unset;cursor:pointer;display:block;border-radius:4px}.nmb:focus-visible{outline:2px solid var(--clay)}.nmb.empty{color:var(--clay);font-style:italic}
+.g.sumt td{text-align:left;white-space:normal;min-width:150px;vertical-align:top}.g.sumt td:first-child{min-width:90px;font-weight:600}.g.sumt td:nth-child(3),.g.sumt td:nth-child(4){min-width:110px}
+.g td.nm .addsub{margin-top:4px;font-size:12px}
 #tipbox{position:fixed;z-index:60;max-width:min(320px,calc(100vw - 16px));background:#14201a;color:#fff;font-size:14px;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 #tipbox b{color:#f3c98b}
 th[data-gl]{cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
@@ -106,11 +113,12 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 </style>
 </head>
 <body>
+<div id="live" class="live" role="status" aria-live="off"><div class="wrap lv"><span id="lvCat" class="chip" hidden></span><span id="lvClock">⏱ Belum mula</span><span id="lvScore"></span><span id="lvSit"></span></div></div>
 <header><div class="wrap">
-<h1 id="ttl">Softball scorebook</h1>
-<div class="ev">
+<div class="ev" id="evbox">
 <label>Kejohanan<input id="evn" placeholder="Nama kejohanan" autocomplete="off"></label>
 <label>Tempat<input id="evv" placeholder="Padang / bandar" autocomplete="off"></label>
+<label>Kategori<input id="evc" placeholder="cth: B18 Lelaki" autocomplete="off"></label>
 <label>Tarikh<input id="evd" type="date"></label>
 </div>
 <nav role="tablist">
@@ -146,6 +154,11 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 <h2>Stats pitching</h2>
 <div id="pstats"></div>
 <p class="note">IP = inning pitched (.1 = 1 out, .2 = 2 out) · BF = batter faced · Pitch = jumlah pitch · H/R/BB/HPB/K = yang pitcher tu bagi. ER = earned run: run tanpa bantuan error/passed ball, dan bukan selepas inning sepatutnya tamat (out + reach on error = 3). ERA = ER × 7 ÷ IP. Run dikira kepada pitcher yang bagi batter tu sampai base, walaupun dia dah ditukar. Out dikira kepada pitcher yang ada atas mound masa out berlaku.</p>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Rumusan pemain</h2>
+<div id="sum"></div>
+<p class="note">Rumusan automatik dari stats game ni. Batting: AVG .400+ kuat, .250+ sederhana. Fielding: FPCT .950+ sangat bagus, .900+ bagus, .750+ sederhana. Pitching: strike 65%+ sangat baik, 55%+ baik, 45%+ sederhana (strike = swing, called, foul dan bola dipukul; HPB dikira ball). Naik base = (hit + BB + HPB) ÷ PA, cth 50% (1/2). Balik home = run ÷ kali berada di base, cth 100% (1/1). Cadangan batting order: 1–2 paling kerap naik base, 3 pemukul terbaik keseluruhan, 4–5 pukulan paling jauh (SLG = jumlah base dari hit ÷ AB), selebihnya ikut prestasi. Sampel kecil (1–2 at bat) belum tepat — guna sebagai panduan sahaja.</p>
 </div>
 <div class="card" style="margin-top:16px">
 <h2>Stats fielding</h2>
@@ -206,6 +219,12 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 </div>
 </div>
 </div>
+<div class="card" style="margin-top:16px">
+<h2>Game</h2>
+<div class="row" style="margin-top:8px"><button class="b on" id="saveG">💾 Save game</button><button class="b out" id="endG">🏁 End game</button></div>
+<p class="note" id="gmsg" role="status"></p>
+<p class="note">Save game: simpan game ni dalam phone (buka semula dalam <b>Backup / reset</b>). End game: hentikan masa, simpan game, dan reset untuk game seterusnya. Nama pasukan kami, line-up kami dan maklumat kejohanan dikekalkan; pasukan lawan dikosongkan.</p>
+</div>
 </section>
 
 <section id="lineup" hidden>
@@ -219,9 +238,10 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 <label class="row"><input type="checkbox" id="top" style="width:auto"> Kami bat dulu (TOP)</label>
 <label class="row"><input type="checkbox" id="wppb" style="width:auto"> Rekod wild pitch &amp; passed ball (butang muncul bila ada runner)</label>
 </div>
+<div class="row" style="margin-top:12px"><button class="b on" id="startG">▶ Mula game</button><span class="note" id="startInfo" style="margin:0"></span></div>
 <p class="note">POS: 1 Pitcher · 2 Catcher · 3 1st · 4 2nd · 5 3rd · 6 SS · 7 LF · 8 CF · 9 RF · DP</p>
 <div id="lus"></div>
-<p class="note">Sub: tekan "+ Sub", isi nama, POS dan bila (cth B5 = bottom inning 5, T7/3 = top 7 batter 3). Tanda RE untuk re-entry — starter boleh masuk semula sekali sahaja, di slot asal.</p>
+<p class="note">Sub: dalam tab <b>Scorebook</b>, tekan <b>+ Sub</b> di bawah nama pemain. Isi nama atau no. jersi sahaja. Tekan nama dalam grid untuk edit. Re-entry: tambah sub dengan nama pemain asal, Bila = RE T7.</p>
 </div>
 </section>
 
@@ -335,6 +355,15 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 <button class="b on" id="cls">Tutup</button>
 </div>
 <p class="note" id="msg"></p>
+<h3 style="margin-top:12px">Game tersimpan</h3>
+<div id="glist"></div>
+</dialog>
+<dialog id="pdlg">
+<h2 id="pdT">Edit pemain</h2>
+<label for="pdN">Nama atau no. jersi</label><input id="pdN" autocomplete="off" placeholder="cth: AHMAD Ali, atau 12">
+<div class="row" style="margin-top:8px"><span style="flex:1 1 90px"><label for="pdU">No. jersi</label><input id="pdU" inputmode="numeric" autocomplete="off"></span><span style="flex:1 1 70px"><label for="pdP">POS</label><input id="pdP" autocomplete="off" placeholder="1–9"></span><span style="flex:1 1 90px" id="pdWb"><label for="pdW">Masuk bila</label><input id="pdW" autocomplete="off" placeholder="B5 / RE T7"></span></div>
+<p class="note" id="pdM" role="status"></p>
+<div class="row" style="margin-top:8px"><button class="b on" id="pdOk">Simpan</button><button class="b out" id="pdDel">Buang sub</button><button class="b" id="pdX">Batal</button></div>
 </dialog>
 
 <script>
@@ -361,11 +390,14 @@ const topSide=()=>S.top?0:1;
 const BT=()=>S.t[S.cur.side];
 const FT=()=>S.t[1-S.cur.side];
 // fielding team's pitcher list; starter auto-named from line-up POS 1 at first pitch
-const autoN=F=>{const s=F.slots.find(s=>s.at(-1).pos.trim()=='1');return(s&&s.at(-1).n)||(F.flex.pos.trim()=='1'&&F.flex.n)||'Pitcher '+F.name};
+const autoN=F=>{const s=F.slots.find(s=>s.at(-1).pos.trim()=='1');return(s&&lab(s.at(-1)))||(F.flex.pos.trim()=='1'&&lab(F.flex))||'Pitcher '+F.name};
 const ensureP=F=>{if(!F.pp?.length){F.pp=[{n:autoN(F),w:'Start'}];F.pc=0}return F.pc};
 const pNow=F=>F.pp?.length?F.pp[F.pc].n:autoN(F);
-const roster=F=>[...new Set(F.slots.flat().map(q=>q.n).concat(F.flex.n,F.bench.split('\n')).map(x=>x.trim()).filter(Boolean))];
-const name=(T,b)=>{const p=T.slots[b].at(-1);return p.n||('Batter '+(b+1))};
+const roster=F=>[...new Set(F.slots.flat().map(lab).concat(F.flex.n,F.bench.split('\n')).map(x=>x.trim()).filter(Boolean))];
+// player label: name, else jersey number (opponents are often scored by number only)
+const lab=q=>q.n||(q.u?'#'+q.u:''); // fielding, pitching and summaries key players by this
+const pn=(q,b,j)=>lab(q)||(j?'Sub':'Slot '+(b+1));
+const name=(T,b)=>{const s=T.slots[b];return pn(s.at(-1),b,s.length-1)};
 const cur=()=>{const T=BT();return T.pas.find(p=>p.inn==S.cur.inn&&p.bat==T.bat&&!p.done)};
 const curNew=()=>{let p=cur();if(!p){if(!trialOk())throw new Error('trial');p={inn:S.cur.inn,bat:BT().bat,pl:BT().slots[BT().bat].length-1,pi:ensureP(FT()),pit:[],r:'',b:0,run:false,o:0,ro:'',done:false};BT().pas.push(p)}return p};
 const count=p=>{let b=0,s=0;for(const t of p?p.pit:[]){if(t=='B')b++;else if(t=='X'||t=='C'||s<2)s=Math.min(2,s+1)}return[b,s]};
@@ -386,7 +418,7 @@ const cred=s=>{let m;s=String(s||'');if(m=s.match(/^(?:F|FF|PO)(\d)$/))return[[m
 if(m=s.match(/^(?:E|WT|MF)(\d)$/))return[[m[1],'E']];s=s.replace(/^K(?=2-)/,'');if(!/^\d(-E?\d)*$/.test(s))return[];
 const a=s.split('-');return a.map((x,i)=>i<a.length-1?[x,'A']:x[0]=='E'?[x.slice(1),'E']:[x,'PO'])};
 // fielder name at the time of the play: pos 1 = pitcher on the mound, else line-up POS
-const posName=(F,pos)=>{if(pos=='1')return pNow(F);const s=F.slots.find(s=>s.at(-1).pos.trim()==pos);return(s&&s.at(-1).n)||(F.flex.pos.trim()==pos&&F.flex.n)||POS[pos]+' '+F.name};
+const posName=(F,pos)=>{if(pos=='1')return pNow(F);const s=F.slots.find(s=>s.at(-1).pos.trim()==pos);return(s&&lab(s.at(-1)))||(F.flex.pos.trim()==pos&&lab(F.flex))||POS[pos]+' '+F.name};
 const credit=(F,s)=>cred(s).map(([p,t])=>[posName(F,p),t,p]);
 // auto-advance runners before the batter is placed: a hit moves everyone as many bases as the batter;
 // any other reach of 1st (BB, HPB, E, KE2...) moves only forced runners. FC and outs: scorer moves runners.
@@ -418,6 +450,18 @@ const btns=(arr,id,cls)=>{$(id).innerHTML=arr.map((a,i)=>`<button class="b ${cls
 btns(HITS,'hits','on');btns(ONS,'ons','');btns(OUTS,'outsb','out');
 const G={hits:HITS,ons:ONS,outsb:OUTS};
 
+// game clock (top bar), saved games (localStorage, newest first) and the reset for the next game
+const filled=T=>T.slots.filter(s=>lab(s[0])).length;
+const hms=ms=>{const s=Math.max(0,Math.floor(ms/1e3));return`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};
+const clk=()=>{const c=S?.clock;$('lvClock').textContent=c?.start?`⏱ ${hms((c.end||Date.now())-c.start)}${c.end?' · tamat':''}`:'⏱ Belum mula'};setInterval(clk,1000);
+const GK='scorebook-games',games=()=>{try{return JSON.parse(localStorage.getItem(GK)||'[]')}catch(e){return[]}};
+const putGames=l=>{try{localStorage.setItem(GK,JSON.stringify(l));return true}catch(e){return false}};
+const saveGame=()=>{S.gid??=rid();const [A,O]=S.t,r=T=>T.pas.filter(p=>p.run).length;
+return putGames([{id:S.gid,t:Date.now(),title:`${A.name} v ${O.name}`,score:`${r(A)} – ${r(O)}`,ev:{...S.ev},s:S},...games().filter(x=>x.id!==S.gid)])};
+const listGames=()=>{const l=games();$('glist').innerHTML=l.length?l.map(g=>`<div class="row" style="border-top:1px dashed var(--line);padding:6px 0"><span style="flex:1 1 180px"><b>${esc(g.title)}</b> ${esc(g.score)}<br><small class="note">${esc([g.ev?.c,g.ev?.n,g.ev?.d].filter(Boolean).join(' · '))} · disimpan ${new Date(g.t).toLocaleString('ms-MY')}</small></span><button class="b" data-gopen="${esc(g.id)}">Buka</button><button class="b out" data-gdel="${esc(g.id)}">Padam</button></div>`).join(''):'<p class="note">Belum ada game tersimpan.</p>'};
+const nextGame=o=>{const n=blank(),[A]=o.t;n.ev={...o.ev,d:today()};n.top=o.top;n.opt=o.opt;n.inns=o.inns;
+Object.assign(n.t[0],{name:A.name,slots:A.slots.map(s=>[{...s[0],w:''}]),flex:{...A.flex},bench:A.bench});return n};
+let PD=null; // [team, slot, player index or -1 for a new sub] being edited in #pdlg
 const ask=(label,mode,done)=>{P={label,mode,fs:[],done};draw();$('pick').scrollIntoView({block:'nearest',behavior:'smooth'})};
 const choose=([label,sym,on,mode])=>{
 if(!mode)return act(()=>result(sym,on));
@@ -430,22 +474,22 @@ const pitchTxt=p=>p.pit.map(t=>t=='B'?'•':t).join('');
 const half=i=>(i==topSide()?'T':'B');
 
 function lineupHTML(T,ti){
-return `<div class="lbl"><b>${esc(T.name)}</b> (${half(ti)=='T'?'TOP':'BOTTOM'}) — batting order</div><div class="lu"><span class="h">BAT</span><span class="h">Nama</span><span class="h">UNI</span><span class="h">POS</span><span></span>`+T.slots.map((s,b)=>s.map((q,j)=>`<span>${j?'':b+1}</span><input data-ti="${ti}" data-s="${b}" data-j="${j}" data-k="n" value="${esc(q.n)}" placeholder="${j?'Sub':'SURNAME Nama'}" aria-label="Nama slot ${b+1}"><input data-ti="${ti}" data-s="${b}" data-j="${j}" data-k="u" value="${esc(q.u)}" inputmode="numeric" aria-label="Uniform"><input data-ti="${ti}" data-s="${b}" data-j="${j}" data-k="pos" value="${esc(q.pos)}" aria-label="Posisi">${j?`<input data-ti="${ti}" data-s="${b}" data-j="${j}" data-k="w" value="${esc(q.w)}" placeholder="B5 / RE T7" aria-label="Bila" style="width:7em">`:`<button class="b" data-ti="${ti}" data-sub="${b}">+ Sub</button>`}`).join('')).join('')+`<span>10</span><input data-ti="${ti}" data-flex="n" value="${esc(T.flex.n)}" placeholder="FLEX (fielder untuk DP)" aria-label="Flex"><input data-ti="${ti}" data-flex="u" value="${esc(T.flex.u)}" aria-label="Flex uniform"><input data-ti="${ti}" data-flex="pos" value="${esc(T.flex.pos)}" aria-label="Flex posisi"><span></span></div><div class="lbl">Bench list ${esc(T.name)} (satu nama satu baris)</div><textarea data-bench="${ti}" rows="3" aria-label="Bench list ${esc(T.name)}">${esc(T.bench)}</textarea>`}
+return `<div class="lbl"><b>${esc(T.name)}</b> (${half(ti)=='T'?'TOP':'BOTTOM'}) — batting order</div><div class="lu"><span class="h">BAT</span><span class="h">Nama</span><span class="h">UNI</span><span class="h">POS</span><span></span>`+T.slots.map((s,b)=>[s[0]].map((q,j)=>`<span>${j?'':b+1}</span><input data-ti="${ti}" data-s="${b}" data-j="${j}" data-k="n" value="${esc(q.n)}" placeholder="${j?'Sub':'SURNAME Nama'}" aria-label="Nama slot ${b+1}"><input data-ti="${ti}" data-s="${b}" data-j="${j}" data-k="u" value="${esc(q.u)}" inputmode="numeric" aria-label="Uniform"><input data-ti="${ti}" data-s="${b}" data-j="${j}" data-k="pos" value="${esc(q.pos)}" aria-label="Posisi"><span class="note" style="margin:0">${s.length>1?'↳ '+(s.length-1)+' sub':''}</span>`).join('')).join('')+`<span>10</span><input data-ti="${ti}" data-flex="n" value="${esc(T.flex.n)}" placeholder="FLEX (fielder untuk DP)" aria-label="Flex"><input data-ti="${ti}" data-flex="u" value="${esc(T.flex.u)}" aria-label="Flex uniform"><input data-ti="${ti}" data-flex="pos" value="${esc(T.flex.pos)}" aria-label="Flex posisi"><span></span></div><div class="lbl">Bench list ${esc(T.name)} (satu nama satu baris)</div><textarea data-bench="${ti}" rows="3" aria-label="Bench list ${esc(T.name)}">${esc(T.bench)}</textarea>`}
 
 function draw(){
 const [A,O]=S.t,vi=V??S.cur.side,T=S.t[vi];
 S.ev??={n:'',v:'',d:today()};S.opt??={wppb:true};
 {const on=S.opt.wppb&&runners().length>0;$('wpB').hidden=$('pbB').hidden=!on;$('wppb').checked=S.opt.wppb}
-$('ttl').textContent=A.name+' v '+O.name;
-[['evn','n'],['evv','v'],['evd','d']].forEach(([i,k])=>{if(document.activeElement!==$(i))$(i).value=S.ev[k]});
+[['evn','n'],['evv','v'],['evc','c'],['evd','d']].forEach(([i,k])=>{if(document.activeElement!==$(i))$(i).value=S.ev[k]});
 [0,1].forEach(i=>{const b=$('v'+i);b.textContent=`${S.t[i].name} (${half(i)})`;b.classList.toggle('on',i==vi);b.setAttribute('aria-pressed',i==vi)});
 // grid of the viewed team
 const lastOut={};T.pas.forEach(p=>{if(p.o==3)lastOut[p.inn]=p.bat});
 let h='<thead><tr><th>Batter</th>'+Array.from({length:S.inns},(_,i)=>`<th>${i+1}</th>`).join('')+'</tr></thead><tbody>';
 T.slots.forEach((s,b)=>{const l=s.at(-1);
 // like a paper scoresheet: starter on top, each sub below it; the player now in the slot is bold
-h+=`<tr><td class="nm">${s.map((q,j)=>{const t=`${j?'↳ ':b+1+'. '}${esc(q.n||(j?'Sub':'Batter '+(b+1)))}`,on=j==s.length-1;
-return `<div class="${j?'sb2':''}${on?'':' was'}">${on?`<b>${t}</b>`:t}<small>${esc(q.pos?'POS '+q.pos:'')} ${esc(q.u?'#'+q.u:'')}${j&&q.w?' · masuk '+esc(q.w):''}</small></div>`}).join('')}</td>`;
+// tap a name to edit it; "+ Sub" adds the substitute here (not in the line-up tab)
+h+=`<tr><td class="nm">${s.map((q,j)=>{const lbl=q.n||(q.u?'#'+q.u:j?'Sub':'Isi nama'),t=`${j?'↳ ':b+1+'. '}${esc(lbl)}`,on=j==s.length-1;
+return `<div class="${j?'sb2':''}${on?'':' was'}"><button class="nmb${!q.n&&!q.u?' empty':''}" data-ed="${vi}:${b}:${j}" aria-label="Edit ${esc(lbl)}">${on?`<b>${t}</b>`:t}</button><small>${esc(q.pos?'POS '+q.pos:'')} ${esc(q.n&&q.u?'#'+q.u:'')}${j&&q.w?' · masuk '+esc(q.w):''}</small></div>`}).join('')}<button class="mini addsub" data-ed="${vi}:${b}:-1">+ Sub</button></td>`;
 for(let i=1;i<=S.inns;i++){const ps=T.pas.filter(q=>q.inn==i&&q.bat==b);
 const now=vi==S.cur.side&&S.cur.inn==i&&T.bat==b,end=lastOut[i]!==undefined&&(lastOut[i]+1)%9==b&&!ps.length;
 h+=`<td class="c${now?' now':''}${end?' end':''}">`+ps.map(q=>`<span class="pa"><span class="pc">${esc(pitchTxt(q))}</span>${diamond(q)}<span class="rs">${q.man?'(manual)':esc(q.r)}${q.ro?' / '+esc(q.ro):''}${q.sb?' SB'+(q.sb>1?'×'+q.sb:''):''}${q.wp?' WP'+(q.wp>1?'×'+q.wp:''):''}${q.pb?' PB'+(q.pb>1?'×'+q.pb:''):''}</span></span>`).join('')+'</td>'}
@@ -456,10 +500,16 @@ const started=(i,n)=>n<S.cur.inn||(n==S.cur.inn&&(i==S.cur.side||i==topSide()));
 const tot=[0,0],rows=[0,1].map(i=>{let c=0,r='';for(let n=1;n<=S.inns;n++){const x=S.t[i].pas.filter(p=>p.inn==n&&p.run).length;c+=x;r+=`<td>${started(i,n)?x+' / '+c:''}</td>`}tot[i]=c;return`<tr><th>${esc(S.t[i].name)}</th>${r}<td class="tot">${c}</td></tr>`});
 $('sb').innerHTML=`<thead><tr><th>Team</th>${Array.from({length:S.inns},(_,i)=>`<th>${i+1}</th>`).join('')}<th>R</th></tr></thead><tbody>${rows[topSide()]+rows[1-topSide()]}</tbody>`;
 const [ct,co]=tot;
+$('lvScore').textContent=`${A.name} ${ct} – ${co} ${O.name}`;$('lvSit').textContent=`${half(S.cur.side)}${S.cur.inn} · ${S.cur.outs} out`;
+$('evbox').hidden=!!(S.clock?.start&&!S.clock.end); // event details are filled before the game only
+$('lvCat').textContent=S.ev.c||'';$('lvCat').hidden=!S.ev.c;clk();
+$('startG').disabled=!!S.clock?.start;$('startG').textContent=S.clock?.start?'⏱ Game dah mula':'▶ Mula game';
+$('startInfo').textContent=S.clock?.start?'Mula '+new Date(S.clock.start).toLocaleTimeString('ms-MY',{hour:'numeric',minute:'2-digit'}):`Line-up: ${A.name} ${filled(A)}/9 · ${O.name} ${filled(O)}/9`;
 $('res').textContent=ct==co?`Seri ${ct} - ${co}`:ct>co?`Won by ${A.name} ${ct} - ${co}`:`Won by ${O.name} ${co} - ${ct}`;
 // batting stats per player (subs kept apart via p.pl; old saves without pl count for the starter)
-$('stats').innerHTML=S.t.map((T,ti)=>{const z=()=>({pa:0,ab:0,h:0,r:0,rbi:0,k:0,fb:0,sb:0,cs:0}),add=(a,p)=>{if(!p.done)return;if(p.man){a.r+=p.run;a.sb+=p.sb||0;a.cs+=p.cs||0;return}a.pa++;const fb=p.r=='BB'||p.r=='HPB';a.fb+=fb;a.ab+=!fb;a.h+=/^(−|=|≡|HR)/.test(p.r);a.k+=p.r.startsWith('K');a.r+=p.run;a.rbi+=p.rbi||0;a.sb+=p.sb||0;a.cs+=p.cs||0},tt=z(),adj=T.radj||{};
-const rows=T.slots.flatMap((s,b)=>s.map((q,j)=>{const a=z();T.pas.forEach(p=>{if(p.bat==b&&(p.pl||0)==j){add(a,p);add(tt,p)}});const x=adj[b+'-'+j]||0;a.rbi+=x;tt.rbi+=x;return[`${b+1}. ${q.n||(j?'Sub':'Batter '+(b+1))}${j?' (sub)':''}`,a,j,b+'-'+j]})).filter(([n,a,j])=>a.pa||!j);
+const SUM=[0,1].map(()=>({bat:[],fld:new Map(),pit:[]}));
+$('stats').innerHTML=S.t.map((T,ti)=>{const z=()=>({pa:0,ab:0,h:0,r:0,rbi:0,k:0,fb:0,sb:0,cs:0,tb:0,ob:0}),add=(a,p)=>{if(!p.done)return;if(p.man){a.r+=p.run;a.sb+=p.sb||0;a.cs+=p.cs||0;return}a.pa++;const fb=p.r=='BB'||p.r=='HPB';a.fb+=fb;a.ab+=!fb;a.h+=/^(−|=|≡|HR)/.test(p.r);a.tb+=p.r.startsWith('HR')?4:({'−':1,'=':2,'≡':3})[p.r[0]]||0;a.ob+=p.b>0||!!p.run;a.k+=p.r.startsWith('K');a.r+=p.run;a.rbi+=p.rbi||0;a.sb+=p.sb||0;a.cs+=p.cs||0},tt=z(),adj=T.radj||{};
+const rows=T.slots.flatMap((s,b)=>s.map((q,j)=>{const a=z();T.pas.forEach(p=>{if(p.bat==b&&(p.pl||0)==j){add(a,p);add(tt,p)}});const x=adj[b+'-'+j]||0;a.rbi+=x;tt.rbi+=x;SUM[ti].bat.push([pn(q,b,j),lab(q),a]);return[`${b+1}. ${pn(q,b,j)}${j?' (sub)':''}`,a,j,b+'-'+j]})).filter(([n,a,j])=>a.pa||!j);
 const tr=(n,a,c='',key)=>`<tr${c}><td>${esc(n)}</td><td>${a.pa}</td><td>${a.ab}</td><td>${a.h}</td><td>${a.r}</td><td>${key?`<span class="rb"><button class="mini" data-rbi="${ti}:${key}" data-d="-1" aria-label="Kurang RBI ${esc(n)}"${a.rbi?'':' disabled'}>−</button><span class="v">${a.rbi}</span><button class="mini" data-rbi="${ti}:${key}" data-d="1" aria-label="Tambah RBI ${esc(n)}">+</button></span>`:a.rbi}</td><td>${a.sb}</td><td>${a.cs}</td><td>${a.k}</td><td>${a.fb}</td><td>${a.ab?(a.h/a.ab).toFixed(3).replace(/^0/,''):'-'}</td></tr>`;
 return `<div class="lbl"><b>${esc(T.name)}</b></div><div class="scroll"><table class="g st"><thead><tr><th>Pemain</th><th>PA</th><th>AB</th><th>H</th><th>R</th><th>RBI</th><th>SB</th><th>CS</th><th>K</th><th>Free base</th><th>AVG</th></tr></thead><tbody>${rows.map(([n,a,j,k])=>tr(n,a,'',k)).join('')}${tr('Jumlah',tt,' class="tl"')}</tbody></table></div>`}).join('');
 // earned runs of batting team O: run is unearned if runner reached/advanced on error or PB, or scored after
@@ -469,18 +519,41 @@ for(const ps of Object.values(by)){const ev=[];ps.forEach(p=>{if(p.qo)ev.push([p
 ev.sort((a,b)=>a[0]-b[0]);let w=0;for(const[,r,p]of ev){if(!r)w++;else if(!p.ue&&w<3)s.add(p)}}return s};
 // fielding stats of F from the other team's plays (old saves: credits rebuilt from symbols with current line-up)
 $('fstats').innerHTML=[0,1].map(fi=>{const F=S.t[fi],O=S.t[1-fi],m=new Map();
-F.slots.forEach(s=>{const q=s.at(-1);if(q.n)m.set(q.n,{pos:q.pos,po:0,a:0,e:0,pb:0})});if(F.flex.n)m.set(F.flex.n,{pos:F.flex.pos,po:0,a:0,e:0,pb:0});
+F.slots.forEach(s=>{const q=s.at(-1);if(lab(q))m.set(lab(q),{pos:q.pos,po:0,a:0,e:0,pb:0})});if(F.flex.n)m.set(F.flex.n,{pos:F.flex.pos,po:0,a:0,e:0,pb:0});
 (F.pb||[]).forEach(n=>{if(!m.has(n))m.set(n,{pos:'2',po:0,a:0,e:0,pb:0});m.get(n).pb++});
 O.pas.forEach(p=>[...(p.fx??(p.done?credit(F,p.r):[])),...(p.rfx??(p.ro?credit(F,p.ro):[]))].forEach(([n,t,pos])=>{if(!m.has(n))m.set(n,{pos,po:0,a:0,e:0,pb:0});m.get(n)[t.toLowerCase()]++}));
 const tt={po:0,a:0,e:0,pb:0},tr=(n,x,c='')=>{const tc=x.po+x.a+x.e;return`<tr${c}><td>${esc(n)}</td><td>${esc(x.pos??'')}</td><td>${x.po}</td><td>${x.a}</td><td>${x.e}</td><td>${x.pb}</td><td>${tc}</td><td>${tc?((x.po+x.a)/tc).toFixed(3).replace(/^0/,''):'-'}</td></tr>`};
-const rows=[...m].map(([n,x])=>{tt.po+=x.po;tt.a+=x.a;tt.e+=x.e;tt.pb+=x.pb;return tr(n,x)}).join('');
+SUM[fi].fld=m;const rows=[...m].map(([n,x])=>{tt.po+=x.po;tt.a+=x.a;tt.e+=x.e;tt.pb+=x.pb;return tr(n,x)}).join('');
 return `<div class="lbl"><b>${esc(F.name)}</b></div><div class="scroll"><table class="g st"><thead><tr><th>Pemain</th><th>POS</th><th>PO</th><th>A</th><th>E</th><th>PB</th><th>TC</th><th>FPCT</th></tr></thead><tbody>${rows||'<tr><td colspan="8">Isi line-up dulu.</td></tr>'}${tr('Jumlah',tt,' class="tl"')}</tbody></table></div>`}).join('');
 // pitching stats: F's pitchers vs the other team's at-bats (old saves without pi/opi go to the starter)
 $('pstats').innerHTML=[0,1].map(fi=>{const F=S.t[fi],O=S.t[1-fi],pp=F.pp?.length?F.pp:[{n:autoN(F),w:'Start'}];
-const st=pp.map((q,i)=>({o:0,bf:0,pc:0,h:0,r:0,er:0,bb:0,hp:0,k:0,wp:(F.wp||[]).filter(x=>x==i).length})),ER=earned(O);
-O.pas.forEach(p=>{const a=st[p.pi||0];if(!a)return;a.pc+=p.pit.length+(p.done&&!p.man?1:0);if(p.o&&st[p.opi??p.pi??0])st[p.opi??p.pi??0].o++;if(!p.done||p.man)return;
+const st=pp.map((q,i)=>({n:q.n,ball:0,o:0,bf:0,pc:0,h:0,r:0,er:0,bb:0,hp:0,k:0,wp:(F.wp||[]).filter(x=>x==i).length})),ER=earned(O);
+SUM[fi].pit=st;O.pas.forEach(p=>{const a=st[p.pi||0];if(!a)return;a.pc+=p.pit.length+(p.done&&!p.man?1:0);a.ball+=p.pit.filter(x=>x=='B').length+(p.done&&!p.man&&(p.r=='BB'||p.r=='HPB'));if(p.o&&st[p.opi??p.pi??0])st[p.opi??p.pi??0].o++;if(!p.done||p.man)return;
 a.bf++;a.h+=/^(−|=|≡|HR)/.test(p.r);a.r+=p.run;a.er+=ER.has(p);a.bb+=p.r=='BB';a.hp+=p.r=='HPB';a.k+=p.r.startsWith('K')});
 return `<div class="lbl"><b>${esc(F.name)}</b></div><div class="scroll"><table class="g st"><thead><tr><th>Pitcher</th><th>Masuk</th><th>IP</th><th>BF</th><th>Pitch</th><th>H</th><th>R</th><th>ER</th><th>ERA</th><th>BB</th><th>HPB</th><th>K</th><th>WP</th></tr></thead><tbody>${pp.map((q,i)=>{const a=st[i];return`<tr${F.pp?.length&&i==F.pc?' class="tl"':''}><td>${esc(q.n)}</td><td>${esc(q.w)}</td><td>${Math.floor(a.o/3)}.${a.o%3}</td><td>${a.bf}</td><td>${a.pc}</td><td>${a.h}</td><td>${a.r}</td><td>${a.er}</td><td>${a.o?(a.er*21/a.o).toFixed(2):'-'}</td><td>${a.bb}</td><td>${a.hp}</td><td>${a.k}</td><td>${a.wp}</td></tr>`}).join('')}</tbody></table></div>`}).join('');
+// player summary: plain-language verdict from the numbers above (small samples: read with care)
+$('sum').innerHTML=[0,1].map(ti=>{const U=SUM[ti],F=SUM[ti].fld,pm=new Map(U.pit.map(a=>[a.n,a])),f3=x=>x.toFixed(3).replace(/^0/,''),seen=new Set();
+const bat=a=>{if(!a.pa)return'—';if(!a.ab)return`Belum ada at bat (${a.fb} free base)`;const v=a.h/a.ab;
+return[(v>=.4?'Pukulan kuat':v>=.25?'Pukulan sederhana':a.h?'Pukulan lemah':'Belum dapat hit')+` (${a.h}/${a.ab}, AVG ${f3(v)})`,a.pa>=2&&a.k/a.pa>=.5&&'selalu strikeout',a.fb>=2&&`sabar di plate (${a.fb} free base)`,a.sb&&`laju di base (SB ${a.sb})`].filter(Boolean).join(', ')};
+const fld=x=>{const tc=x?x.po+x.a+x.e:0;if(!tc)return'—';const v=(x.po+x.a)/tc;
+return(v>=.95?'Fielding sangat bagus':v>=.9?'Fielding bagus':v>=.75?'Fielding sederhana':'Fielding perlu dibaiki')+` (PO ${x.po}, A ${x.a}, E ${x.e}, FPCT ${f3(v)})`};
+const pit=a=>{if(!a||!a.pc)return'—';const sp=Math.round((a.pc-a.ball)/a.pc*100);
+return(sp>=65?'Kawalan sangat baik':sp>=55?'Kawalan baik':sp>=45?'Kawalan sederhana':'Banyak ball')+` — strike ${sp}% · ball ${100-sp}% (${a.pc} pitch, K ${a.k}, BB ${a.bb})`};
+const pc=(x,y)=>y?Math.round(x/y*100)+'%':'',obp=a=>a.pa?(a.h+a.fb)/a.pa:0,slg=a=>a.ab?a.tb/a.ab:0;
+// on base = hit, BB or HPB per PA; home = runs per time on base (errors and FC count as on base here)
+const onb=a=>a.pa?`${pc(a.h+a.fb,a.pa)} (${a.h+a.fb}/${a.pa})`:'—',home=a=>a.ob?`${pc(a.r,a.ob)} (${a.r}/${a.ob})`:'—';
+const rows=U.bat.map(([lbl,n,a])=>{if(n)seen.add(n);return[lbl,bat(a),onb(a),home(a),fld(n&&F.get(n)),pit(n&&pm.get(n))]});
+pm.forEach((a,n)=>{if(!seen.has(n)&&a.pc){seen.add(n);rows.push([n,'—','—','—',fld(F.get(n)),pit(a)])}});
+// suggested batting order: 1-2 best on-base, 3 best overall (OBP+SLG), 4-5 most power (SLG), rest by OBP+SLG; no data last
+const cand=U.bat.filter(([,,a])=>a.pa).map(([l,,a])=>({l,a,o:obp(a),s:slg(a)})),take=(f,k,ok=()=>true)=>{cand.sort(f);const out=cand.filter(ok).slice(0,k);out.forEach(x=>cand.splice(cand.indexOf(x),1));return out};
+const ord=[...take((x,y)=>y.o-x.o||y.a.pa-x.a.pa||y.a.sb-x.a.sb,2).map((x,i)=>[x,i?'Kerap naik base':'Paling kerap naik base'+(x.a.sb?', laju (SB '+x.a.sb+')':'')]),
+...take((x,y)=>y.o+y.s-x.o-x.s,1).map(x=>[x,'Pemukul terbaik keseluruhan']),...take((x,y)=>y.s-x.s,2,x=>x.s>0).map(x=>[x,'Pukulan paling jauh — bawa runner balik home']),
+...take((x,y)=>y.o+y.s-x.o-x.s,99).map(x=>[x,'Ikut prestasi'])].map(([x,why])=>[x.l,`${why} · naik base ${pc(x.a.h+x.a.fb,x.a.pa)}, SLG ${f3(x.s)}`]);
+const order=ord.length?ord.concat(U.bat.filter(([,,a])=>!a.pa&&!ord.some(o=>o[0]==a)).filter(([l])=>!ord.some(o=>o[0]==l)).slice(0,Math.max(0,9-ord.length)).map(([l])=>[l,'Tiada data lagi'])):[];
+const live=rows.filter(r=>r.slice(1).some(c=>c!='—')); // players with no numbers yet are left out
+const nm=esc(S.t[ti].name);
+return `<div class="lbl"><b>${nm}</b></div><div class="scroll"><table class="g st sumt" data-cap="Rumusan ${nm}"><thead><tr><th>Pemain</th><th>Batting</th><th>Naik base</th><th>Balik home</th><th>Fielding</th><th>Pitching</th></tr></thead><tbody>${live.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="6">Belum ada data.</td></tr>'}</tbody></table></div>
+<div class="lbl" style="margin-top:10px"><b>Cadangan batting order — ${nm}</b></div>${order.length?`<div class="scroll"><table class="g st sumt" data-cap="Batting order ${nm}"><thead><tr><th>#</th><th>Pemain</th><th>Sebab</th></tr></thead><tbody>${order.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Belum ada data batting.</p>'}`}).join('');
 const FF=FT();$('pteam').textContent='Pitcher — '+FF.name;$('pname').textContent=pNow(FF);
 $('roster').innerHTML=roster(FF).map(n=>`<option value="${esc(n)}">`).join('');
 // pad acts on the batting team
@@ -526,7 +599,16 @@ if(d.adv)return act(()=>{const r=R(d.adv);if(r.b>=3)handRun(r,d.e);else{r.b++;if
 if(d.home)return act(()=>handRun(R(d.home),d.e));
 if(d.stay)return act(()=>R(d.stay));
 if(d.rout)return ask('Runner out (cth caught stealing 2-6)','s',fs=>act(()=>{const r=R(d.rout);r.ro=fs.join('-');r.rfx=credit(FT(),r.ro);out(r)}));
-if(d.sub)return act(()=>S.t[d.ti].slots[d.sub].push({n:'',u:'',pos:'',w:half(S.cur.side)+S.cur.inn}));
+if(d.ed){const[ti,b,j]=d.ed.split(':').map(Number),s=S.t[ti].slots[b],q=j<0?{n:'',u:'',pos:s.at(-1).pos,w:half(ti)+S.cur.inn}:s[j];PD=[ti,b,j];
+$('pdT').textContent=j<0?`Sub baru — slot ${b+1}`:j?`Edit sub — slot ${b+1}`:`Edit pemain — slot ${b+1}`;$('pdN').value=q.n;$('pdU').value=q.u;$('pdP').value=q.pos;$('pdW').value=q.w||'';
+$('pdWb').hidden=!j;$('pdDel').hidden=j<1;$('pdM').textContent='';$('pdlg').showModal();setTimeout(()=>$('pdN').focus(),50);return}
+if(t.id=='pdX')return $('pdlg').close();
+if(t.id=='pdOk'){const[ti,b,j]=PD,n=$('pdN').value.trim(),u=$('pdU').value.trim(),v={n:/^\d+$/.test(n)&&!u?'':n,u:/^\d+$/.test(n)&&!u?n:u,pos:$('pdP').value.trim()};
+if(!v.n&&!v.u)return $('pdM').textContent='Isi nama atau no. jersi.';
+act(()=>{const s=S.t[ti].slots[b];if(j<0)s.push({...v,w:$('pdW').value.trim()});else Object.assign(s[j],v,j?{w:$('pdW').value.trim()}:{})});return $('pdlg').close()}
+if(t.id=='pdDel'){const[ti,b,j]=PD,T=S.t[ti];
+if(j!=T.slots[b].length-1||T.pas.some(p=>p.bat==b&&(p.pl||0)==j))return $('pdM').textContent='Sub ni dah ada rekod (atau ada sub lain selepasnya). Tak boleh buang — guna Undo.';
+act(()=>T.slots[b].pop());return $('pdlg').close()}
 if(t.id=='chp'){$('chpbox').hidden=false;$('pin').value='';return $('pin').focus()}
 if(t.id=='pcx'){$('chpbox').hidden=true;return}
 if(t.id=='pok'){const n=$('pin').value.trim();if(!n)return $('pin').focus();$('chpbox').hidden=true;
@@ -535,7 +617,15 @@ return act(()=>{const F=FT();ensureP(F);const w=half(S.cur.side)+S.cur.inn+'/'+(
 if(t.id=='xls')return exportXlsx();if(t.id=='pdf')return exportPdf();
 if(t.id=='undo'){if(H.length){S=JSON.parse(H.pop());P=null;V=null;save();draw()}return}
 if(t.id=='endi')return act(endInn);
-if(t.id=='data'){$('js').value=JSON.stringify(S);$('msg').textContent='';return $('dlg').showModal()}
+if(t.id=='data'){$('js').value=JSON.stringify(S);$('msg').textContent='';listGames();return $('dlg').showModal()}
+if(t.id=='startG'){const n=Math.min(filled(S.t[0]),filled(S.t[1]));if(n<9&&!confirm(`Line-up belum lengkap (${filled(S.t[0])}/9 dan ${filled(S.t[1])}/9). Mula juga?`))return;
+act(()=>{S.clock={start:Date.now()}});return document.querySelector('[data-t=score]').click()}
+if(t.id=='saveG'){$('gmsg').textContent=saveGame()?'Disimpan dalam phone ('+new Date().toLocaleTimeString('ms-MY',{hour:'numeric',minute:'2-digit'})+').':'Tak dapat simpan: storan phone penuh. Padam game lama dalam Backup / reset.';return}
+if(t.id=='endG'){if(t.textContent!='Pasti? Tekan lagi'){t.textContent='Pasti? Tekan lagi';setTimeout(()=>t.textContent='🏁 End game',4000);return}
+t.textContent='🏁 End game';if(S.clock?.start&&!S.clock.end)S.clock.end=Date.now();const ok=saveGame(),res=$('res').textContent;
+act(()=>{S=nextGame(S);S.cur.side=topSide()});$('gmsg').textContent=(ok?'Game disimpan ('+res+'). ':'Game TAK disimpan (storan penuh). ')+'Sedia untuk game seterusnya: isi pasukan lawan dalam Line-up.';return}
+if(d.gopen){const g=games().find(x=>x.id==d.gopen);if(!g)return;if(S.t.some(x=>x.pas.length))saveGame();act(()=>S=mig(structuredClone(g.s)));$('dlg').close();return}
+if(d.gdel){const g=games().find(x=>x.id==d.gdel);if(g&&confirm(`Padam "${g.title}"? Tak boleh dikembalikan.`)){putGames(games().filter(x=>x.id!=d.gdel));listGames()}return}
 if(t.id=='cls')return $('dlg').close();
 if(t.id=='cpy'){navigator.clipboard.writeText($('js').value).then(()=>$('msg').textContent='Dah copy.',()=>$('msg').textContent='Copy gagal — pilih teks dan copy manual.');return}
 if(t.id=='load'){try{const d=mig(JSON.parse($('js').value));if(!d)throw 0;act(()=>S=d);$('msg').textContent='Game dimuatkan.'}catch(x){$('msg').textContent='JSON tak sah.'}return}
@@ -545,7 +635,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset,T=S.t[d.ti];
 if(d.s)T.slots[d.s][d.j][d.k]=t.value;
 else if(d.flex)T.flex[d.flex]=t.value;
 else if(d.bench)S.t[d.bench].bench=t.value;
-else if(t.id=='evn')S.ev.n=t.value;else if(t.id=='evv')S.ev.v=t.value;else if(t.id=='evd')S.ev.d=t.value;
+else if(t.id=='evn')S.ev.n=t.value;else if(t.id=='evv')S.ev.v=t.value;else if(t.id=='evd')S.ev.d=t.value;else if(t.id=='evc')S.ev.c=t.value;
 else if(t.id=='tm')S.t[0].name=t.value;else if(t.id=='op')S.t[1].name=t.value;
 else if(t.id=='wppb'){S.opt.wppb=t.checked}
 else if(t.id=='top'){S.top=t.checked;if(!S.t.some(x=>x.pas.length))S.cur.side=topSide()}
@@ -559,26 +649,33 @@ const xm=t=>$('xmsg').textContent=t;
 const fname=ext=>`${S.t[0].name} v ${S.t[1].name} ${S.ev?.d||today()}`.replace(/[\\/:*?"<>|]/g,'-')+'.'+ext;
 // all stat tables with a sheet/section label
 const clean=t=>{const c=t.cloneNode(true);c.querySelectorAll('.mini').forEach(b=>b.remove());c.querySelectorAll('.rb').forEach(s=>s.replaceWith(s.textContent.trim()));return c};
-const tables=()=>[['Skor',$('sb')],...[['stats','Batting'],['pstats','Pitching'],['fstats','Fielding']].flatMap(([id,l])=>[...$(id).querySelectorAll('table')].map((t,i)=>[l+' '+S.t[i].name,clean(t)]))];
+const tables=()=>[['Skor',$('sb')],...[['stats','Batting'],['pstats','Pitching'],['fstats','Fielding'],['sum','Rumusan']].flatMap(([id,l])=>[...$(id).querySelectorAll('table')].map((t,i)=>[t.dataset.cap||l+' '+S.t[i].name,clean(t)]))];
 async function saveFile(name,blob){
 const d=await window.claude?.use?.('downloads')?.catch(()=>null);
 if(d){try{await d.save({filename:name,data:blob});xm('Disimpan: '+name)}catch(e){xm(e.code=='declined'?'Dibatalkan.':e.code=='host_unavailable'?'App ni tak boleh simpan fail — buka dalam browser.':'Tak dapat simpan ('+(e.code||e.message)+').')}return}
 if(window.claude){xm('Download tak tersedia dalam paparan ni.');return}
 const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4e3);xm('Disimpan: '+name)}
+// Excel via ExcelJS (SheetJS community build cannot set font size): 14pt text, green bold header, wide columns
 async function exportXlsx(){xm('Sedang sediakan Excel…');
-try{await lib(CDN+'xlsx/0.18.5/xlsx.full.min.js',()=>window.XLSX);
-const wb=XLSX.utils.book_new(),used=new Set(['Info']);
-XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Kejohanan',S.ev.n],['Tempat',S.ev.v],['Tarikh',S.ev.d],['Perlawanan',S.t[0].name+' v '+S.t[1].name],['Result',$('res').textContent],[],['© 2026 efestechnology. Hak cipta terpelihara.']]),'Info');
-tables().forEach(([l,t])=>{let n=l.replace(/[\\/?*[\]:]/g,'').slice(0,31),k=2;while(used.has(n))n=n.slice(0,28)+' '+k++;used.add(n);XLSX.utils.book_append_sheet(wb,XLSX.utils.table_to_sheet(t,{raw:false}),n)});
-const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+try{await lib(CDN+'exceljs/4.4.0/exceljs.min.js',()=>window.ExcelJS);
+const wb=new ExcelJS.Workbook(),used=new Set(),num=/^-?\d*\.?\d+$/;
+const sheet=(name,rows,head)=>{let n=name.replace(/[\\/?*[\]:]/g,'').slice(0,31),k=2;while(used.has(n))n=n.slice(0,28)+' '+k++;used.add(n);
+const ws=wb.addWorksheet(n);rows.forEach((r,i)=>{const row=ws.addRow(r.map(v=>typeof v=='string'&&num.test(v)?Number(v):v)),top=head&&i==0;row.height=24;
+row.eachCell((c,ci)=>{c.font={size:14,bold:top||(!head&&ci==1),color:top?{argb:'FFFFFFFF'}:undefined};c.alignment={vertical:'middle',wrapText:true};
+if(top)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF173F2A'}};if(/^\.\d+$/.test(r[ci-1]??''))c.numFmt='.000'})});
+for(let i=0;i<Math.max(...rows.map(r=>r.length));i++)ws.getColumn(i+1).width=Math.min(48,Math.max(9,...rows.map(r=>String(r[i]??'').length*1.25+3)));
+if(head)ws.views=[{state:'frozen',ySplit:1}]};
+sheet('Info',[['Kejohanan',S.ev.n],['Tempat',S.ev.v],['Tarikh',S.ev.d],['Kategori',S.ev.c||''],['Masa game',S.clock?.start?hms((S.clock.end||Date.now())-S.clock.start):''],['Perlawanan',S.t[0].name+' v '+S.t[1].name],['Result',$('res').textContent],[],['© 2026 efestechnology. Hak cipta terpelihara.']],false);
+tables().forEach(([l,t])=>sheet(l,[...t.rows].map(r=>[...r.cells].flatMap(c=>[c.textContent.trim(),...Array(c.colSpan-1).fill('')])),true));
+const buf=await wb.xlsx.writeBuffer();
 await saveFile(fname('xlsx'),new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}catch(e){xm(e.message)}}
 async function exportPdf(){xm('Sedang sediakan PDF…');
 try{await lib(CDN+'jspdf/2.5.1/jspdf.umd.min.js',()=>window.jspdf);await lib(CDN+'jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',()=>window.jspdf?.jsPDF?.API?.autoTable);
 const doc=new jspdf.jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
-doc.setFontSize(18);doc.text(`${S.t[0].name} v ${S.t[1].name}`,40,44);doc.setFontSize(11);doc.text(`${[$('res').textContent,S.ev.n,S.ev.v,S.ev.d].filter(Boolean).join(' · ')}`,40,62);
-let y=80;tables().forEach(([l,t])=>{if(y>500){doc.addPage();y=44}doc.setFontSize(12);doc.text(l,40,y+10);
-doc.autoTable({html:t,startY:y+16,margin:{left:40,right:40},styles:{fontSize:9,cellPadding:3},headStyles:{fillColor:[23,63,42]},useCss:false});y=doc.lastAutoTable.finalY+20});
-for(let i=1,n=doc.getNumberOfPages();i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120);doc.text('© 2026 efestechnology · Softball Scorebook',40,doc.internal.pageSize.getHeight()-20);doc.text(i+' / '+n,doc.internal.pageSize.getWidth()-40,doc.internal.pageSize.getHeight()-20,{align:'right'})}
+doc.setFontSize(24);doc.text(`${S.t[0].name} v ${S.t[1].name}`,40,48);doc.setFontSize(14);doc.text(`${[$('res').textContent,S.ev.c,S.ev.n,S.ev.v,S.ev.d,S.clock?.start&&'Masa '+hms((S.clock.end||Date.now())-S.clock.start)].filter(Boolean).join(' · ')}`,40,70);
+let y=90;tables().forEach(([l,t])=>{if(y>440){doc.addPage();y=44}doc.setFontSize(16);doc.text(l,40,y+12);
+doc.autoTable({html:t,startY:y+20,margin:{left:40,right:40,bottom:40},styles:{fontSize:13,cellPadding:6,lineColor:[200,200,200],lineWidth:.5},rowPageBreak:'avoid',columnStyles:{0:{minCellWidth:120}},headStyles:{fillColor:[23,63,42],fontSize:13},useCss:false});y=doc.lastAutoTable.finalY+28});
+for(let i=1,n=doc.getNumberOfPages();i<=n;i++){doc.setPage(i);doc.setFontSize(11);doc.setTextColor(90);doc.text('© 2026 efestechnology · Softball Scorebook',40,doc.internal.pageSize.getHeight()-20);doc.text(i+' / '+n,doc.internal.pageSize.getWidth()-40,doc.internal.pageSize.getHeight()-20,{align:'right'})}
 await saveFile(fname('pdf'),doc.output('blob'))}catch(e){xm(e.message)}}
 // licence: ECDSA P-256 signed code "payload.signature" (base64url). Only the private key (kept offline by the owner) can make one.
 // shortcut: a client-side check; anyone editing the source can bypass it. Upgrade to a server check if that matters.
