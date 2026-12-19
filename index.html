@@ -143,6 +143,7 @@ nav button{text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;paddi
 .tip{border-radius:12px}
 dialog{border:2px solid var(--acc);border-radius:14px}
 .g th{text-transform:uppercase;letter-spacing:.4px}
+.startbox{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:16px}.startbox[hidden]{display:none}#startG{min-height:52px;padding-inline:22px;font:800 20px "Barlow Condensed",Barlow,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.5px}
 #lus .lbl{margin:18px 0 8px;padding:8px 12px;background:var(--tile);border:2px solid var(--acc);border-radius:8px;font:700 17px "Barlow Condensed",Barlow,system-ui,sans-serif;color:var(--ink)}
 label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px;flex:none}
 </style>
@@ -164,6 +165,7 @@ label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px
 <main class="wrap">
 
 <section id="score">
+<div class="card startbox" id="startBox"><button class="b on" id="startG">▶ Mula game</button><span class="note" id="startInfo" style="margin:0"></span></div>
 <div class="board">
 <div>
 <div class="row" style="margin-bottom:8px" role="group" aria-label="Lihat scorebook team"><button class="b" data-v="0" id="v0"></button><button class="b" data-v="1" id="v1"></button></div>
@@ -276,7 +278,6 @@ label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px
 <label class="row"><input type="checkbox" id="top" style="width:auto"> Kami bat dulu (TOP)</label>
 <label class="row"><input type="checkbox" id="wppb" style="width:auto"> Rekod wild pitch &amp; passed ball (butang muncul bila ada runner)</label>
 </div>
-<div class="row" style="margin-top:12px"><button class="b on" id="startG">▶ Mula game</button><span class="note" id="startInfo" style="margin:0"></span></div>
 <p class="note">POS: 1 Pitcher · 2 Catcher · 3 1st · 4 2nd · 5 3rd · 6 SS · 7 LF · 8 CF · 9 RF · DP</p>
 <div id="lus"></div>
 <p class="note">Sub: dalam tab <b>Scorebook</b>, tekan <b>+ Sub</b> di bawah nama pemain. Isi nama atau no. jersi sahaja. Tekan nama dalam grid untuk edit. Re-entry: tambah sub dengan nama pemain asal, Bila = RE T7.</p>
@@ -532,7 +533,7 @@ function draw(){
 const [A,O]=S.t,vi=V??S.cur.side,T=S.t[vi];
 S.ev??={n:'',v:'',d:today()};S.opt??={wppb:true};
 {const on=S.opt.wppb&&runners().length>0;$('wpB').hidden=$('pbB').hidden=!on;$('wppb').checked=S.opt.wppb}
-[['evn','n'],['evv','v'],['evc','c'],['evd','d']].forEach(([i,k])=>{if(document.activeElement!==$(i))$(i).value=S.ev[k]});
+[['evn','n'],['evv','v'],['evc','c'],['evd','d']].forEach(([i,k])=>{if(document.activeElement!==$(i))$(i).value=S.ev[k]??''});
 [0,1].forEach(i=>{const b=$('v'+i);b.textContent=`${S.t[i].name} (${half(i)})`;b.classList.toggle('on',i==vi);b.setAttribute('aria-pressed',i==vi)});
 // grid of the viewed team
 const lastOut={};T.pas.forEach(p=>{if(p.o==3)lastOut[p.inn]=p.bat});
@@ -555,7 +556,7 @@ const [ct,co]=tot;
 $('lvScore').textContent=`${A.name} ${ct} – ${co} ${O.name}`;$('lvSit').textContent=`${half(S.cur.side)}${S.cur.inn} · ${S.cur.outs} out`;
 $('evbox').hidden=!!(S.clock?.start&&!S.clock.end); // event details are filled before the game only
 $('lvCat').textContent=S.ev.c||'';$('lvCat').hidden=!S.ev.c;clk();
-$('startG').disabled=!!S.clock?.start;$('startG').textContent=S.clock?.start?'⏱ Game dah mula':'▶ Mula game';
+$('startBox').hidden=!!S.clock?.start;$('startG').disabled=!!S.clock?.start;$('startG').textContent=S.clock?.start?'⏱ Game dah mula':'▶ Mula game';
 $('startInfo').textContent=S.clock?.start?'Mula '+new Date(S.clock.start).toLocaleTimeString('ms-MY',{hour:'numeric',minute:'2-digit'}):`Line-up: ${A.name} ${filled(A)}/9 · ${O.name} ${filled(O)}/9`;
 $('res').textContent=ct==co?`Seri ${ct} - ${co}`:ct>co?`Won by ${A.name} ${ct} - ${co}`:`Won by ${O.name} ${co} - ${ct}`;
 // batting stats per player (subs kept apart via p.pl; old saves without pl count for the starter)
