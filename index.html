@@ -10,7 +10,7 @@
 <title>Softball scorebook</title>
 <meta name="claude:search" content="Scorebook softball digital untuk team scorer: rekod setiap pitch, hit, out, error dan larian ikut simbol Level 1 Scoring Manual. Ada grid inning macam buku skor, papan skor lawan, undo, dan panduan ringkas dalam Bahasa Melayu campur English. Warna padang: hijau rumput, tanah liat infield, garisan kapur putih.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0d1712);--ink:light-dark(#14201a,#e9efe9);--grass:#173f2a;--clay:#c4622d;--chalk:#fff;--panel:light-dark(#fff,#15241b);--line:light-dark(#d8d2c4,#2a3d31);--mute:light-dark(#5b6a60,#9fb2a5)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -34,7 +34,7 @@ nav{display:flex;gap:4px}
 .ev label{font-size:13px;color:#cfe1d3}
 .ev input{margin-top:2px;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.35);color:#fff;color-scheme:dark}
 .ev input::placeholder{color:#a9c4b0}
-nav button{background:transparent;color:#cfe1d3;border:0;border-bottom:4px solid transparent;padding:10px 14px;font:700 18px "Barlow Condensed";cursor:pointer;min-height:44px}
+nav button{background:transparent;color:#cfe1d3;border:0;border-bottom:4px solid transparent;padding:10px 14px;font:700 18px "Barlow Condensed",Barlow,system-ui,sans-serif;cursor:pointer;min-height:44px}
 nav button[aria-selected=true]{color:#fff;border-color:var(--clay)}
 main{padding:16px}
 section[hidden],.ev[hidden]{display:none}
@@ -44,26 +44,28 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .b.on{background:var(--grass);color:#fff;border-color:var(--grass)}
 .b.out{background:light-dark(#fbe6dc,#3a2017);border-color:var(--clay)}
 .b.k{background:#a94f22;color:#fff;border-color:#a94f22}
-input,textarea{font:16px Barlow;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);width:100%}
+input,textarea{font:16px Barlow,system-ui,sans-serif;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);width:100%}
 .board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:16px;align-items:start}
 @media(max-width:900px){.board{grid-template-columns:minmax(0,1fr)}#pad{order:-1}}
 #qb{display:none}
 #lock{position:fixed;inset:0;z-index:20;background:var(--grass);padding:16px;overflow:auto}#lock[hidden]{display:none}
 @media(max-width:900px){#qb{display:flex;position:fixed;inset:auto 0 0 0;z-index:5;gap:6px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--grass);color:#fff;box-shadow:0 -2px 10px rgba(0,0,0,.25)}
 #qb .b{flex:1 1 0;padding:6px 4px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff}#qb #toPad{background:#a94f22;border-color:#a94f22}
-#qc{font:700 18px 'Barlow Condensed';white-space:nowrap;padding-inline-end:2px}body{padding-bottom:84px}}
+#qc{font:700 18px 'Barlow Condensed',Barlow,system-ui,sans-serif;white-space:nowrap;padding-inline-end:2px}body{padding-bottom:84px}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
 .card h2{font-size:24px;margin-bottom:8px}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .lbl{font-size:13px;color:var(--mute);margin:10px 0 4px}
 .sit{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.cnt{font:700 40px "Barlow Condensed";letter-spacing:1px}
+.cnt{font:700 40px "Barlow Condensed",Barlow,system-ui,sans-serif;letter-spacing:1px}
 .cnt small{font-size:15px;color:var(--mute);margin-inline-start:4px}
 .outs i{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid var(--clay);margin-inline-end:4px}
 .outs i.x{background:var(--clay)}
 .pick{background:light-dark(#fff4ec,#2c1c12);border:2px solid var(--clay);border-radius:10px;padding:10px;margin-top:10px}
 .runner{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px dashed var(--line)}
-.runner b{flex:1 1 120px}
+.runner b{flex:1 1 120px;font-size:19px;font-weight:800;color:var(--ink)}.runner.need b{color:#14201a}
+.bn{display:inline-block;min-width:28px;padding:2px 7px;margin-right:6px;border-radius:999px;background:light-dark(#173f2a,#2f7a4e);color:#fff;font-size:14px;text-align:center;vertical-align:2px}
+.rn{display:inline-block;background:#fff;color:#14201a;border:2px solid #173f2a;border-radius:8px;padding:2px 10px;margin-right:4px}
 .statsbox summary{cursor:pointer;font-weight:600;color:var(--mute);padding:4px 0}.statsbox[open] summary{color:var(--ink)}
 .fix{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}.fix .row{margin-top:6px}.fix select{font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px}
 .helpbar{background:#fff4d6;border:1px solid #c9a227;border-radius:8px;padding:8px 10px;font-size:14px;margin:0 0 8px}#helpB[aria-pressed=true]{background:#c9a227;color:#14201a;border-color:#c9a227}
@@ -71,7 +73,7 @@ input,textarea{font:16px Barlow;padding:8px;border:1px solid var(--line);border-
 .runner.need small{display:block;color:#b3261e;font-weight:600;font-size:13px}
 table.g{border-collapse:collapse;width:100%;background:var(--panel)}
 .g th,.g td{border:1px solid var(--line);padding:2px;vertical-align:top;font-size:13px}
-.g th{background:var(--grass);color:#fff;font:600 15px "Barlow Condensed";padding:6px}
+.g th{background:var(--grass);color:#fff;font:600 15px "Barlow Condensed",Barlow,system-ui,sans-serif;padding:6px}
 .g td.nm{min-width:130px;padding:6px;font-size:14px}
 .g td.nm small{display:block;color:var(--mute);font-size:13px}
 .g td.nm .sb2{margin-top:4px;padding-top:4px;border-top:1px dashed var(--line,#ccc)}
@@ -96,15 +98,13 @@ th[data-gl]{cursor:help;text-decoration:underline dotted;text-underline-offset:3
 .sc td input{width:46px;padding:4px;text-align:center}
 .st td{text-align:center;padding:6px;font-size:14px}.st td:first-child{text-align:start;min-width:140px}.st .tl td{font-weight:700;border-top:2px solid var(--grass)}
 .mini{min-width:36px;min-height:36px;padding:0 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700}.mini:disabled{opacity:.35}.rb{display:inline-flex;gap:6px;align-items:center}
-.tot{font:700 22px "Barlow Condensed"}
-.res{font:700 28px "Barlow Condensed";color:var(--clay);margin-top:8px}
+.tot{font:700 22px "Barlow Condensed",Barlow,system-ui,sans-serif}
+.res{font:700 28px "Barlow Condensed",Barlow,system-ui,sans-serif;color:var(--clay);margin-top:8px}
 .lu{display:grid;grid-template-columns:2.2em minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center}
 .lu .h{font-size:13px;color:var(--mute)}
 .subs{grid-column:2/-1;font-size:13px;color:var(--mute)}
 .guide{max-width:880px}
-.guide h2{font-size:30px;margin:28px 0 8px;color:var(--grass)}
-:root[data-theme=dark] .guide h2{color:#8fd1a6}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .guide h2{color:#8fd1a6}}
+.guide h2{font:800 24px "Barlow Condensed",Barlow,system-ui,sans-serif;margin:28px 0 10px;padding:10px 14px;border-radius:10px;background:var(--grass);color:#fff;text-transform:uppercase;letter-spacing:.5px}
 .guide table{border-collapse:collapse;width:100%}
 .guide td,.guide th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:top}
 .guide td:first-child{font-weight:700;white-space:nowrap;color:var(--clay)}
@@ -113,6 +113,32 @@ th[data-gl]{cursor:help;text-decoration:underline dotted;text-underline-offset:3
 .note{font-size:13px;color:var(--mute)}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:560px;width:calc(100% - 32px)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+/* gaya poster: kad bersempadan tebal, bar tajuk, langkah bernombor, jubin besar */
+:root{--acc:light-dark(#173f2a,#2f7a4e);--tile:light-dark(#e7f2ea,#183a27)}
+.card{border:2px solid var(--acc);border-radius:14px;box-shadow:0 3px 0 var(--acc)}
+.card>h2:first-child{margin:-14px -14px 12px;padding:10px 14px;background:var(--grass);color:#fff;font:800 22px "Barlow Condensed",Barlow,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.6px;border-radius:12px 12px 0 0}
+.card h2{text-transform:uppercase;letter-spacing:.4px}
+.statsbox h2{font-weight:800;padding-bottom:6px;border-bottom:3px solid var(--clay)}
+.statsbox>summary{margin:-14px;padding:12px 14px;background:var(--grass);color:#fff;font:700 18px "Barlow Condensed",Barlow,system-ui,sans-serif;letter-spacing:.3px;border-radius:12px}
+.statsbox[open]>summary{color:#fff;margin-bottom:0;border-radius:12px 12px 0 0}
+#pad{counter-reset:step}
+.sit{gap:8px}
+.sit>div{flex:1 1 0;background:var(--tile);border:2px solid var(--acc);border-radius:12px;padding:6px 10px;text-align:center}
+.sit .lbl{font:700 14px "Barlow Condensed",Barlow,system-ui,sans-serif;text-transform:uppercase;letter-spacing:1px;color:var(--ink)}
+.outs{padding:12px 0 8px}.cnt{white-space:nowrap}.sit .cnt small{display:block;margin:0;font-size:12px;line-height:1}
+#bteam,#pteam{font:700 14px "Barlow Condensed",Barlow,system-ui,sans-serif;text-transform:uppercase;letter-spacing:1px;color:var(--clay);margin:14px 0 2px}
+#bat{font:800 30px "Barlow Condensed",Barlow,system-ui,sans-serif}
+#pad>.lbl:not(#bteam):not(#pteam){counter-increment:step;display:flex;align-items:center;gap:8px;margin:18px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--line);font:800 18px "Barlow Condensed",Barlow,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.6px;color:var(--ink)}
+#pad>.lbl:not(#bteam):not(#pteam)::before{content:counter(step);flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--clay);color:#fff;font-size:17px}
+.fix{background:var(--tile);border:2px dashed var(--acc);border-radius:12px;padding:10px 12px;margin-top:14px}
+.fix .lbl{font:700 15px "Barlow Condensed",Barlow,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.5px;color:var(--ink)}
+.b{border-width:2px;border-radius:10px;font-weight:700}
+nav button{text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;padding-inline:10px}
+.tip{border-radius:12px}
+dialog{border:2px solid var(--acc);border-radius:14px}
+.g th{text-transform:uppercase;letter-spacing:.4px}
+#lus .lbl{margin:18px 0 8px;padding:8px 12px;background:var(--tile);border:2px solid var(--acc);border-radius:8px;font:700 17px "Barlow Condensed",Barlow,system-ui,sans-serif;color:var(--ink)}
+label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px;flex:none}
 </style>
 </head>
 <body>
@@ -575,13 +601,13 @@ $('cnt').innerHTML=`${b}-${s}<small>B-S</small>`;
 $('qc').textContent=`${half(S.cur.side)}${S.cur.inn} · ${b}-${s} · ${S.cur.outs} out`;
 $('outs').innerHTML=[0,1].map(i=>`<i class="${i<S.cur.outs?'x':''}"></i>`).join('');
 $('bteam').textContent='At bat — '+B.name;
-$('bat').textContent=`${B.bat+1}. ${name(B,B.bat)}`+(p&&p.pit.length?'  ·  '+pitchTxt(p):'');
+$('bat').innerHTML=`<span class="bn" title="Pemukul ke-${B.pas.filter(x=>x.inn==S.cur.inn&&!x.man&&x.done).length+1} inning ${S.cur.inn}">${B.pas.filter(x=>x.inn==S.cur.inn&&!x.man&&x.done).length+1}</span>${B.bat+1}. ${esc(name(B,B.bat))}`+(p&&p.pit.length?'  ·  '+esc(pitchTxt(p)):'');
 $('outN').textContent=S.cur.outs;$('outM').disabled=!S.cur.outs;
 if(document.activeElement!==$('mrB')){const keep=$('mrB').value;$('mrB').innerHTML=B.slots.map((s,i)=>`<option value="${i}">${i+1}. ${esc(name(B,i))}</option>`).join('');$('mrB').value=keep||String((B.bat+8)%9)}
 if(document.activeElement!==$('jump')){$('jump').innerHTML=B.slots.map((s,i)=>`<option value="${i}"${i==B.bat?' selected':''}>${i+1}. ${esc(name(B,i))}</option>`).join('');$('jump').disabled=!!(p&&p.pit.length)}
 $('pick').innerHTML=P?`<div class="pick"><b>${esc(P.label)}</b> — ${P.mode==1?'pilih fielder':'tekan fielder ikut urutan, kemudian Siap'}${P.fs.length?': <b>'+esc(P.mode=='e'?fseq(P.fs,'e'):P.fs.join('-'))+'</b>':''}<div class="row" style="margin-top:8px">${POS.slice(1).map((x,i)=>`<button class="b" data-f="${i+1}">${i+1}<small style="margin-inline-start:4px;opacity:.7">${x}</small></button>`).join('')}${P.mode!=1?'<button class="b k" id="ok">Siap</button>':''}<button class="b" id="cxl">Batal</button></div></div>`:'';
 const rs=runners();
-$('run').innerHTML=rs.length?rs.map(r=>{const k=B.pas.indexOf(r),clash=rs.some(x=>x!==r&&x.b==r.b);return`<div class="runner${r.need?' need':''}"><b>${esc(name(B,r.bat))} @ ${['','1st','2nd','3rd'][r.b]}${r.need?`<small>Perlu tindakan: maju, kekal, curi base atau out${clash?' (base ni dah ada runner lain)':''}</small>`:''}</b>${r.need?`<button class="b" data-stay="${k}">Kekal</button>`:''}${r.b>1&&!rs.some(x=>x.b==r.b-1)?`<button class="b" data-back="${k}" aria-label="Undur satu base">−1</button>`:''}<button class="b on" data-adv="${k}">+1 base</button><button class="b" data-adv="${k}" data-e="1">+1 error/PB</button><button class="b on" data-home="${k}">Run</button><button class="b" data-home="${k}" data-e="1">Run (error/PB)</button><button class="b on" data-sb="${k}">SB (curi base)</button><button class="b out" data-cs="${k}">CS…</button><button class="b out" data-rout="${k}">Out…</button></div>`}).join(''):'<p class="note">Tiada runner. Lepas setiap play, runner yang belum digerakkan ada frame merah.</p>';
+$('run').innerHTML=rs.length?rs.map(r=>{const k=B.pas.indexOf(r),clash=rs.some(x=>x!==r&&x.b==r.b);return`<div class="runner${r.need?' need':''}"><b>${r.man?'':`<span class="bn" title="Pemukul ke-${B.pas.slice(0,k+1).filter(p=>p.inn==r.inn&&!p.man).length} inning ${r.inn}">${B.pas.slice(0,k+1).filter(p=>p.inn==r.inn&&!p.man).length}</span>`}<span class="rn">${esc(name(B,r.bat))}</span> @ ${['','1st','2nd','3rd'][r.b]}${r.need?`<small>Perlu tindakan: maju, kekal, curi base atau out${clash?' (base ni dah ada runner lain)':''}</small>`:''}</b>${r.need?`<button class="b" data-stay="${k}">Kekal</button>`:''}${r.b>1&&!rs.some(x=>x.b==r.b-1)?`<button class="b" data-back="${k}" aria-label="Undur satu base">−1</button>`:''}<button class="b on" data-adv="${k}">+1 base</button><button class="b" data-adv="${k}" data-e="1">+1 error/PB</button><button class="b on" data-home="${k}">Run</button><button class="b" data-home="${k}" data-e="1">Run (error/PB)</button><button class="b on" data-sb="${k}">SB (curi base)</button><button class="b out" data-cs="${k}">CS…</button><button class="b out" data-rout="${k}">Out…</button></div>`}).join(''):'<p class="note">Tiada runner. Lepas setiap play, runner yang belum digerakkan ada frame merah.</p>';
 // lineup form (not while typing in it)
 if(!$('lineup').contains(document.activeElement)){
 $('tm').value=A.name;$('op').value=O.name;$('top').checked=S.top;
